@@ -561,7 +561,7 @@ fn spawn_and_await(
     let port = free_port()?;
     let child = java_command(java)
         .arg("-jar")
-        .arg(jar)
+        .arg(plain_path(jar))
         .arg("--port")
         .arg(port.to_string())
         .env("TANSEN_SIDECAR_TOKEN", token)
@@ -1050,6 +1050,27 @@ fn discover_jar() -> Option<PathBuf> {
     None
 }
 
+/// Windows extended-length paths (`\\?\C:\…`, `\\?\UNC\server\…`) are
+/// accepted by Win32 file APIs — Tauri's `resource_dir()` hands them out —
+/// but the JVM is not a Win32 file API consumer: `java.exe` itself dies on
+/// a `\\?\` executable path ("jimage file name is null") and `-jar` refuses
+/// a `\\?\` jar path. Strip the prefix for anything handed to the JVM;
+/// paths only loosely longer than MAX_PATH are not expected here (the
+/// bundled resources live under the install dir).
+fn plain_path(path: &Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let text = path.to_string_lossy();
+        if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+            return PathBuf::from(format!(r"\\{rest}"));
+        }
+        if let Some(rest) = text.strip_prefix(r"\\?\") {
+            return PathBuf::from(rest);
+        }
+    }
+    path.to_path_buf()
+}
+
 /// The JRE launcher's file name on this platform.
 fn java_binary_name() -> &'static str {
     if cfg!(windows) {
@@ -1062,7 +1083,7 @@ fn java_binary_name() -> &'static str {
 /// A JVM command that opens no console window on Windows.
 fn java_command(java: &str) -> Command {
     #[allow(unused_mut)]
-    let mut command = Command::new(java);
+    let mut command = Command::new(plain_path(Path::new(java)));
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -1301,6 +1322,40 @@ mod sidecar_token_tests {
         assert_eq!(a.len(), 32);
         assert!(a.chars().all(|c| c.is_ascii_hexdigit()));
         assert_ne!(a, b, "CSPRNG output must not repeat");
+    }
+}
+
+#[cfg(test)]
+mod plain_path_tests {
+    use super::plain_path;
+    use std::path::{Path, PathBuf};
+
+    /// Tauri's Windows `resource_dir()` yields extended-length paths; the
+    /// JVM exits instantly on them, so spawn paths must be plain.
+    #[cfg(windows)]
+    #[test]
+    fn extended_length_prefixes_are_stripped_for_the_jvm() {
+        assert_eq!(
+            plain_path(Path::new(r"\\?\C:\app\resources\sidecar-all.jar")),
+            PathBuf::from(r"C:\app\resources\sidecar-all.jar")
+        );
+        assert_eq!(
+            plain_path(Path::new(r"\\?\UNC\server\share\java.exe")),
+            PathBuf::from(r"\\server\share\java.exe")
+        );
+        assert_eq!(
+            plain_path(Path::new(r"C:\plain\java.exe")),
+            PathBuf::from(r"C:\plain\java.exe")
+        );
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn paths_are_unchanged_off_windows() {
+        assert_eq!(
+            plain_path(Path::new("/opt/jdk/bin/java")),
+            PathBuf::from("/opt/jdk/bin/java")
+        );
     }
 }
 

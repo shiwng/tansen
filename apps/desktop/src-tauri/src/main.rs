@@ -1,3 +1,4 @@
+#![cfg_attr(windows, windows_subsystem = "windows")]
 //! Desktop shell: wires app-core into Tauri (commands, events, art protocol,
 //! OS media keys) and owns nothing of substance itself.
 
@@ -762,8 +763,13 @@ mod path_tests {
         // Missing file is stale; the bundled path itself and a user JDK are not.
         assert!(stale_bundled_path("/nonexistent/java", bundled));
         assert!(!stale_bundled_path(bundled.to_str().unwrap(), bundled));
+        // A user-chosen JDK is an existing file outside `resources/`; the
+        // running test binary is exactly such a file on every platform
+        // (a hardcoded /opt/homebrew path only exists on macOS dev hosts,
+        // and a nonexistent path is stale by the missing-file rule above).
+        let user_jdk = std::env::current_exe().expect("current exe path");
         assert!(!stale_bundled_path(
-            "/opt/homebrew/opt/openjdk/bin/java",
+            user_jdk.to_str().expect("current exe is utf-8"),
             bundled
         ));
     }

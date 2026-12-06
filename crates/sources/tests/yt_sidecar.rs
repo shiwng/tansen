@@ -31,7 +31,10 @@ async fn sidecar_search_stream_decode_round_trip() {
     // Java: JAVA_HOME if the environment carries one, else this dev machine's
     // JDK 17 (the macOS /usr/bin/java stub exits 1 and is correctly refused).
     let java = std::env::var("JAVA_HOME")
-        .map(|h| format!("{h}/bin/java"))
+        .map(|h| {
+            let exe = if cfg!(windows) { "java.exe" } else { "java" };
+            format!("{h}/bin/{exe}")
+        })
         .unwrap_or_else(|_| {
             "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home/bin/java".to_string()
         });
