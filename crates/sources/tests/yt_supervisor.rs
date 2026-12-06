@@ -12,7 +12,10 @@ use std::time::Duration;
 
 fn java() -> String {
     std::env::var("JAVA_HOME")
-        .map(|h| format!("{h}/bin/java"))
+        .map(|h| {
+            let exe = if cfg!(windows) { "java.exe" } else { "java" };
+            format!("{h}/bin/{exe}")
+        })
         .unwrap_or_else(|_| {
             "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home/bin/java".to_string()
         })
@@ -49,6 +52,12 @@ async fn killed_sidecar_restarts_through_the_backoff_gate() {
 }
 
 fn kill9(pid: u32) {
+    #[cfg(windows)]
+    let status = std::process::Command::new("taskkill")
+        .args(["/F", "/PID", &pid.to_string()])
+        .status()
+        .expect("taskkill runs");
+    #[cfg(not(windows))]
     let status = std::process::Command::new("kill")
         .args(["-9", &pid.to_string()])
         .status()

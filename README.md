@@ -82,7 +82,7 @@ Read [docs/architecture.md](docs/architecture.md) for the full design and [docs/
 |---|---|---|
 | **macOS (Apple Silicon)** | **Verified** | Primary platform; tested on macOS 27.2.1 (arm64) with an 11.0 deployment target. Native Now Playing and macOS Keychain integration. The release DMG is not signed with an Apple Developer ID and is not notarized (see [TSN-2026-09](docs/security/SECURITY_FINDINGS.md)). |
 | **macOS (Intel)** | **Experimental / Untested** | The published build is Apple Silicon-only and targets macOS 11.0+; Intel packaging and the architecture-specific bundled JRE have not been exercised. |
-| **Windows** | **Experimental / Untested** | Cross-platform window config and process spawning are in place, but Windows builds and CI have not been exercised yet. Keychain storage is currently macOS-only. |
+| **Windows 10/11 (x64)** | **Verified (0.3.2)** | First Windows x64 installer (`Tansen_0.3.2_x64-setup.exe` / `.msi`), built with the MSVC toolchain on Windows 11 and smoke-tested there (launch, bundled-JRE sidecar, install/uninstall). The build is **unsigned** (no Authenticode), so SmartScreen warns on first run. Keychain storage is currently macOS-only, so Google Sign-In/Subsonic credentials are unavailable on Windows. Windows ARM is not built. |
 | **Linux** | **Experimental / Untested** | Not tested or packaged in CI; Keychain storage is currently macOS-only. |
 
 ## Requirements
@@ -115,6 +115,24 @@ choosing **Open** also works. This is expected for an unsigned, unnotarized
 build — not a corrupted download. Verify the SHA-256 first. See
 [TSN-2026-09](docs/security/SECURITY_FINDINGS.md).
 
+### Download (Windows 10/11, x64)
+
+The **v0.3.2** release provides the first Windows installers on
+[GitHub Releases](https://github.com/shiwng/tansen/releases/tag/v0.3.2):
+`Tansen_0.3.2_x64-setup.exe` (NSIS) and `Tansen_0.3.2_x64_en-US.msi`.
+They require **Windows 10 or 11 on x64** (the WebView2 runtime is
+preinstalled on Windows 11; Windows 10 may need it). Download the installer
+and the matching `SHA256SUMS.txt`, then verify before installing:
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\Tansen_0.3.2_x64-setup.exe
+```
+
+The Windows build is **unsigned** (no Authenticode signature). SmartScreen
+will warn *"Windows protected your PC"* on first run — click **More info →
+Run anyway**. Tansen starts with no catalogue sources enabled; add a local
+music folder from **Settings → Library** first.
+
 ### From Source (Verified Local Workflow)
 
 ```bash
@@ -123,6 +141,18 @@ build — not a corrupted download. Verify the SHA-256 first. See
 ./scripts/build-sidecar.sh
 
 # 2. Install frontend dependencies and build the macOS bundle (.app / .dmg)
+pnpm install --dir apps/desktop && pnpm --dir apps/desktop tauri build
+```
+
+On Windows (JDK 17 + Android SDK + Rust MSVC toolchain):
+
+```powershell
+# 1. Build the pinned sidecar JAR + Windows jlink JRE (same pinned commit
+#    and SHA-256 gates as the bash script)
+$env:UPSTREAM_DIR = "C:\dev\tsw\BitChord-clean"   # clean BitChord clone at 7f45c768…
+powershell -ExecutionPolicy Bypass -File .\scripts\build-sidecar.ps1
+
+# 2. Build the Windows installers (.exe / .msi under target\release\bundle\)
 pnpm install --dir apps/desktop && pnpm --dir apps/desktop tauri build
 ```
 
@@ -192,8 +222,8 @@ cargo test -p sources --test yt_supervisor -- --ignored --nocapture
 - Playback speed and sleep timer are not implemented; audio quality changes apply to newly resolved tracks.
 - Google Sign-In and Subsonic password storage use the macOS Keychain; non-macOS platforms return a `"keychain unavailable"` error.
 - Queue entries are keyed by track ID: if the same track is queued twice, removing or moving one copy targets the first matching entry.
-- The published binary is Apple Silicon-only; Intel, Windows, and Linux builds are untested.
-- Auto-update, Developer ID signing, and macOS notarization are not yet configured; the app in the v0.3.0 DMG is unsigned and unnotarized (`TSN-2026-09`).
+- The macOS published binary is Apple Silicon-only (Intel Macs untested); Windows ARM is not built; Linux builds are untested.
+- Auto-update, Developer ID signing, and macOS notarization are not yet configured; the app in the v0.3.0 DMG is unsigned and unnotarized (`TSN-2026-09`). The Windows build is likewise unsigned (no Authenticode), so SmartScreen warns on first run.
 
 ## Security
 

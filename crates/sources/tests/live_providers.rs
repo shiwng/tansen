@@ -184,13 +184,25 @@ async fn five_tracks_search_resolve_play_verify() {
 }
 
 /// SIGKILL via libc — the supervisor test's pattern (killed JVM is reaped by
-/// the restart probe's try_wait).
+/// the restart probe's try_wait). On Windows there is no `kill` in the MSVC
+/// CRT, so force-terminate the pid with taskkill instead.
+#[cfg(not(windows))]
 fn libc_kill(pid: u32) {
     let rc = unsafe { kill_sys(pid as i32, 9) };
     assert_eq!(rc, 0, "kill succeeds");
 }
 
+#[cfg(not(windows))]
 extern "C" {
     #[link_name = "kill"]
     fn kill_sys(pid: i32, sig: i32) -> i32;
+}
+
+#[cfg(windows)]
+fn libc_kill(pid: u32) {
+    let status = std::process::Command::new("taskkill")
+        .args(["/F", "/PID", &pid.to_string()])
+        .status()
+        .expect("taskkill runs");
+    assert!(status.success(), "taskkill /F {pid} failed");
 }

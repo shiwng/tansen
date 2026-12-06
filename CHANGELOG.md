@@ -3,6 +3,38 @@
 All notable changes to Tansen are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.3.2] - 2026-12-06
+
+First Windows release. Same codebase as 0.3.1 plus the post-0.3.1 `main`
+dependency bump; the patch version exists because the `v0.3.0` and `v0.3.1`
+tags already shipped macOS-only binaries, so neither represents this
+Windows binary. No macOS binary is (re)issued for 0.3.2.
+
+### Installation
+- Download `Tansen_0.3.2_x64-setup.exe` (NSIS) or `Tansen_0.3.2_x64_en-US.msi` and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/shiwng/tansen/releases/tag/v0.3.2). Requires **Windows 10/11 on x64** (WebView2 runtime preinstalled on Windows 11; Windows 10 may need it).
+- Verify with `Get-FileHash -Algorithm SHA256` before installing.
+- The build is **unsigned** (no Authenticode certificate): SmartScreen warns *"Windows protected your PC"* → **More info → Run anyway**.
+- First run: no catalogue sources enabled; add a local music folder in **Settings → Library**.
+
+### Added
+- First Windows x64 installers (NSIS `.exe` and MSI), bundling the pinned BitChord sidecar JAR (`7f45c768…`, InnerTubeX digests pinned) and a Windows `jlink` Java 17 runtime (`resources\jre\bin\java.exe`).
+- `scripts/build-sidecar.ps1`: PowerShell port of `build-sidecar.sh` with the same pinned-commit provenance gate, SHA-256 pins, overlay/settings patches, `:sidecar:fatJar` task, and jlink module set, for building the sidecar on Windows. (Under Git Bash, Gradle dependency resolution failed with DNS errors on this machine while Java from PowerShell resolved fine; the PowerShell port is the documented fallback.)
+
+### Fixed (Windows)
+- **The bundled sidecar JVM died instantly on Windows.** Tauri's `resource_dir()` yields extended-length paths (`\\?\C:\…`); Win32 accepts them but `java.exe`/the JVM do not (fatal "jimage file name is null" for the launcher path, `-jar` open failure for the jar path), and the failure was silent because the sidecar's stdio is nulled. Extended-length prefixes are now stripped for anything handed to the JVM (`plain_path` in `crates/sources/src/yt.rs`, with a unit test), which also heals databases that stored `\\?\` settings from earlier builds.
+- **A console window opened on every launch.** The binary had no `windows_subsystem` attribute, so Windows treated it as a console app and its `tracing` logs opened a Terminal window over the UI. The crate is now `cfg_attr(windows, windows_subsystem = "windows")`.
+- **YouTube Music could not be enabled from the UI.** The `catalogue_sources` setting was allowlisted for the webview and gated search/playback in the backend, but Settings → Sources rendered no control for it (the search error directed users to a non-existent toggle). Sources now has a **YouTube Music** switch backed by that setting.
+- `live_providers` test linked the Unix `kill()` symbol, which does not exist in the MSVC CRT: the ignored live test now uses `taskkill /F` on Windows and libc `kill` elsewhere. The ignored supervisor test got the same treatment, and the ignored sidecar tests now resolve `java.exe` under `JAVA_HOME` on Windows.
+- `path_tests::stale_build_paths_self_heal_but_user_choices_do_not` assumed a Homebrew JDK exists at a hardcoded macOS path (a missing file is stale by design); it now uses the running test binary — an existing file outside `resources/` — as the user-chosen-JDK case on every platform.
+- Forced patched `ws` 8.23.1 over happy-dom's vulnerable `ws` 8.22.1 (dev-only test dependency; GHSA-37g9-w4hg-h9qr) via a pnpm override, restoring a clean `pnpm audit --audit-level=high`.
+- Fixed `apps/desktop/package.json` version drift (was 0.3.0 while `Cargo.toml`/`tauri.conf.json` were 0.3.1); all three version locations now read 0.3.2.
+
+### Known limitations
+- Unsigned build, no auto-updater; Windows ARM/arm64 not built.
+- YouTube Music anonymous (~128 kbps AAC), off by default; no Opus/WebM or HLS/DASH decode. Playback speed/sleep timer not implemented.
+- Google Sign-In and Subsonic credential storage remain macOS-Keychain based: on Windows they fail with `keychain unavailable on this platform` (never stored in plaintext).
+- License unchanged: GPL-3.0-or-later (combined binary is GPL-3.0 due to bundled BitChord/InnerTubeX).
+
 ## [0.3.1] - 2026-11-26
 
 Security fixes from the review of the 0.3.0 build. No feature changes.

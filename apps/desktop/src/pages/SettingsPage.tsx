@@ -842,6 +842,15 @@ function SourcesSection() {
   // server, so they do not belong in this roster.
   const visible = (sources.data ?? []).filter((row) => row.kind !== 'youtube' && row.kind !== 'local');
 
+  // The catalogue gate: YouTube Music (and every other non-local source)
+  // only participates when this setting is on. Default off.
+  const [catalogue, setCatalogue] = useState<boolean | null>(null);
+  useEffect(() => {
+    void invoke<[string, string][]>('settings_get').then((rows) => {
+      setCatalogue(rows.find(([k]) => k === 'catalogue_sources')?.[1] === 'true');
+    });
+  }, []);
+
   return (
     <section>
       <h2 className="mb-3 type-title-2-emphasized">{t('settings.sources')}</h2>
@@ -850,6 +859,20 @@ function SourcesSection() {
         search, playback, health, and removal are live.
       </p>
       <div className="flex flex-col gap-2">
+        <Row
+          label="YouTube Music"
+          hint="Anonymous catalogue streaming (~128 kbps AAC) via the bundled sidecar. Off by default; enabling it lets catalogue search, shelves and playback use YouTube Music."
+        >
+          <Switch
+            label="YouTube Music"
+            checked={catalogue ?? false}
+            onChange={(checked) => {
+              setCatalogue(checked);
+              void invoke('settings_set', { key: 'catalogue_sources', value: checked ? 'true' : 'false' })
+                .then(() => client.invalidateQueries({ queryKey: ['sources'] }));
+            }}
+          />
+        </Row>
         {visible.map((row, i, all) => {
           const { config_id, kind, name, base_url, enabled, health } = row;
           // Health is optional on the wire: a cache entry written by a
