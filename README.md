@@ -121,7 +121,7 @@ flowchart TB
   Src -->|via netguard| Net
 ```
 
-The six Rust crates are `app-core` (playback state and queue), `playback` (decode and DSP), `library` (scanning and tags), `persistence` (SQLite and migrations), `sources` (everything remote) and `netguard` (outbound URL, redirect and DNS checks).
+The six Rust crates are `app-core` (playback state and queue), `playback` (decode and DSP), `library` (scanning and tags), `persistence` (SQLite and migrations), `sources` (everything remote) and `netguard` (outbound URL, redirect and DNS checks). The full write-up, including the invariants each crate holds, is in [docs/architecture.md](docs/architecture.md), and [docs/feature-matrix.md](docs/feature-matrix.md) tracks the state of every feature.
 
 ## Install
 
@@ -198,6 +198,12 @@ cargo test -p sources --test live_providers -- --ignored --nocapture
 - Every outbound URL, redirect and resolved IP passes through `crates/netguard`, and response bodies are size-bounded.
 - The bundled sidecar listens on loopback only and requires a token generated at launch.
 - No analytics, no crash reporting, no backend.
+
+The methodology and the findings register are in [docs/security/](docs/security/).
+
+## Contributing
+
+Bug reports and feature requests use the templates in `.github/ISSUE_TEMPLATE/`. [CONTRIBUTING.md](CONTRIBUTING.md) covers the invariants, local setup and where to start. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

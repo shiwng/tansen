@@ -3,6 +3,25 @@
 All notable changes to Tansen are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-07
+
+Liquid Glass across the app, and the fixes below.
+
+### Installation
+- Download `Tansen_0.4.0_aarch64.dmg` and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/shiwng/tansen/releases/tag/v0.4.0). The DMG is built for **macOS 11+ on Apple Silicon (arm64)**.
+- The build is unsigned and unnotarized. On first launch use **System Settings, Privacy and Security, Open Anyway**, or run `xattr -cr /Applications/Tansen.app` once before opening.
+
+### Added
+- **Every glass surface is now drawn by a WebGL2 lens shader.** Tint, a rim light that takes on the colour of whatever sits beside the surface, a frosted resting state, and optional droplet and blur passes. One shared context draws them all and copies each result into the surface's own canvas, so a page full of glass stays inside the browser's WebGL context limit. The render loop stops once nothing is moving, off-screen surfaces are skipped, and a frame identical to the last one is not drawn. Without WebGL2, or after a context loss, every surface falls back to CSS.
+- **The player pill, the toolbar, menus, dialogs and the phone's top bar** are drawn with that engine, with the sidebar on the window's own vibrancy so its glass matches the traffic lights.
+
+### Changed
+- **The toolbar row can no longer collide.** The search field, the Library / YouTube Music control and the in-page search field were one-width-fits-all and overlapped under 1000px of window width. The row is a grid now: the field shrinks first, the scope control keeps the right edge, and the field stays exactly centred once there is room. On phone widths the row sits below the top bar instead of behind it.
+
+### Removed
+- The JavaScript scroll-smoothing layer and its dependency. Scroll views use the platform's own scrolling.
+- Unreachable queue shuffle and jump code, unused icon components and helpers, the demo engine binary, and Rust items the compiler reported dead.
+
 ## [0.3.1] - 2026-11-26
 
 Security fixes from the review of the 0.3.0 build. No feature changes.
