@@ -21,7 +21,6 @@ import {
   type SearchTrackRow,
 } from '@/lib/searchGroups';
 
-/** Search: the local library by default; YouTube Music behind the catalogue flag. */
 /** Search: the browse page when idle, results for the query in the URL. */
 export function SearchPage() {
   const [params] = useSearchParams();

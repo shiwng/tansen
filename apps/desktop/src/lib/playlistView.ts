@@ -1,5 +1,6 @@
 import type { PlaylistRow } from '@/types';
 
+
 export interface PlaylistViewOptions {
   filter: 'all' | 'favourites';
   /** '' = library order (as returned); 'name' = A→Z; 'added' = newest first. */

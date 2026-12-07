@@ -133,8 +133,18 @@ async fn run_sign_in(state: &app_core::AppState) -> Result<GoogleProfile, Google
 }
 
 /// The system browser, not a webview: Google's consent page must not run
-/// inside the app's own process, and no shell plugin is involved.
+/// inside the app's own process, and no shell plugin is involved. Only an
+/// http(s) page is ever opened: the launchers treat a leading dash as their
+/// own flag, so a URL is a privilege this function must not pass through
+/// unexamined.
 fn open_system_browser(url: &str) -> Result<(), GoogleAuthError> {
+    let parsed =
+        url::Url::parse(url).map_err(|e| GoogleAuthError::Network(format!("browser url: {e}")))?;
+    if !matches!(parsed.scheme(), "https" | "http") {
+        return Err(GoogleAuthError::Network(
+            "refusing to open a non-web url".into(),
+        ));
+    }
     #[cfg(target_os = "macos")]
     {
         std::process::Command::new("open")

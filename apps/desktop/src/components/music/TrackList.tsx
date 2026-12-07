@@ -29,10 +29,10 @@ interface TrackListProps {
   source?: ListContext['source'];
 }
 
-/* Track lists (report §3 album rows, §14 playlist rows). */
+/* Track lists. */
 
 const cell = 'flex h-full min-w-0 items-center';
-// 396 / 274 / 274 / 141 at 1440px (report §14).
+// 396 / 274 / 274 / 141 at 1440px.
 const playlistColumns = 'grid-cols-[minmax(0,36.5fr)_minmax(0,25.25fr)_minmax(0,25.25fr)_minmax(0,13fr)]';
 // Artist and album: playlists only, and not below 768px.
 const secondary = `${cell} pe-2.5 max-md:hidden`;
@@ -208,7 +208,7 @@ function Header() {
 }
 
 /**
- * Album and playlist track lists (report §3, §14): hairline-divided rows,
+ * Album and playlist track lists: hairline-divided rows,
  * hover fill, the number (or artwork) turning into a play button. Long lists
  * are virtualized against the page's scroll container (prompt §3).
  */

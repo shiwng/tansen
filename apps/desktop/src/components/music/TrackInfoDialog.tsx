@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { AppGlass } from '@/glass/AppGlass';
 import type { Track } from '@/data/music/types';
 import { formatDuration } from './links';
 
@@ -60,7 +61,9 @@ export function TrackInfoDialog({ track, onClose }: { track: Track; onClose: () 
         aria-modal="true"
         aria-label={`Get Info for ${track.title}`}
         className="glass-edge fixed top-1/2 left-1/2 z-[calc(var(--z-modal)+1)] w-[360px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-[12px] bg-context-menu p-5 text-primary shadow-[0_0_0_0.5px_var(--vibrantDivider),0_18px_60px_var(--glassMaterialShadowColor)] [backdrop-filter:var(--dynamicBlurMenu)]"
+        data-glass-host
       >
+        <AppGlass swell={false} />
         <header className="flex items-start justify-between gap-4">
           <h2 className="type-title-3-emphasized">Get Info</h2>
           <button

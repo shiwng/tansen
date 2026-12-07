@@ -1,5 +1,5 @@
 
-/** The page title row (report §1, `.header-nav`). */
+/** The page title row. */
 export function PageHeader({ title }: { title: string }) {
   return (
     <div className="mx-(--body-gutter) pt-8">

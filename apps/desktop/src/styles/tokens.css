@@ -1,19 +1,17 @@
 /*
- * Design tokens, taken from the measurements in web/docs/apple-music-dom.md.
+ * Design tokens, measured from Apple Music's web player.
  *
  * The names follow Apple's own token names, so a value can be checked against
  * the report by name. Light first, then dark under prefers-color-scheme.
  *
  * Apple serves higher-contrast text alphas and a deeper key colour to browsers
  * without the system SF font. Tansen renders the system font, so those variants
- * are the ones used here (report §9).
- */
-
-:root {
+ * are the ones used here.
+ */:root {
   /* Type */
   --font-family: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
-  /* font: <weight> <size>/<line-height> (report §10) */
+  /* font: <weight> <size>/<line-height> */
   --header-emphasized: 700 34px / 40px var(--font-family);
   --large-title: 400 26px / 32px var(--font-family);
   --large-title-emphasized: 700 26px / 32px var(--font-family);
@@ -69,8 +67,10 @@
   /* Colour: light */
   color-scheme: light;
 
-  --pageBG: #ffffff;
-  --pageBG-rgb: 255, 255, 255;
+  /* Apple's window grey (macOS systemGroupedBackground light), not pure
+     white: the glass and the cards need a surface to sit on. */
+  --pageBG: #f5f5f7;
+  --pageBG-rgb: 245, 245, 247;
   --healthDot: #1e9e33; /* 3.49:1 on pageBG (systemGreen light = 2.12:1) */
 
   --systemPrimary: #000000e0;
@@ -147,7 +147,7 @@
   --contextMenuOverrideTextColor: #ff3b30;
   --nowPlayingBackdropBG: #878787;
 
-  /* Artwork's 0.5px inner stroke (report §1, "Inner stroke"). */
+  /* Artwork's 0.5px inner stroke. */
   --containerInnerStroke: #000000;
   --containerInnerStrokeAlpha: 0.1;
 
@@ -174,8 +174,10 @@
 :root[data-theme='dark'] {
     color-scheme: dark;
 
-    --pageBG: #1f1f22;
-    --pageBG-rgb: 31, 31, 34;
+    /* macOS dark window, a step above black so the page reads as a
+       surface rather than a void (systemGray5 dark, lifted for Music). */
+    --pageBG: #26262a;
+    --pageBG-rgb: 38, 38, 42;
     --healthDot: #32d74b;
 
     --systemPrimary: #ffffffeb;

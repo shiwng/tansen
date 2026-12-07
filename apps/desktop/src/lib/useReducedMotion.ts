@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { useAppearance } from '@/state/appearance';
 
+
 const media = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+
 
 /**
  * True when the OS asks for reduced motion OR the user forced it in

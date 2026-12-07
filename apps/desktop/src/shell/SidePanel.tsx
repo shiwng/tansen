@@ -1,8 +1,10 @@
 import { Suspense, lazy } from 'react';
 import { useUi } from '@/state/ui';
 
+
 const UpNext = lazy(() => import('./UpNext').then((m) => ({ default: m.UpNext })));
 const LyricsPanel = lazy(() => import('./LyricsPanel').then((m) => ({ default: m.LyricsPanel })));
+
 
 /** The right glass panel: Up Next or the lyrics, as the pill's buttons choose. */
 export function SidePanel() {

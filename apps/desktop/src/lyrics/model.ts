@@ -40,7 +40,6 @@ export function line(timeMs: number, text: string, extra: Partial<LyricLine> = {
 }
 
 export const isGap = (l: LyricLine) => l.text.length === 0;
-export const isWordSynced = (l: LyricLine) => l.words.length > 0;
 /** Whether anything said when the singing stops (LyricLine.hasKnownEnd). */
 export const hasKnownEnd = (l: LyricLine) => l.words.length > 0 || l.sungUntilMs !== null;
 
@@ -209,7 +208,3 @@ export function lineAlignments(singers: (string | null | undefined)[], types: Re
 }
 
 /** Genius's "[Chorus]" markers, rather than words to sing. */
-export function isSectionHeader(text: string): boolean {
-  const t = text.trim();
-  return t.startsWith('[') && t.endsWith(']') && t.length >= 3 && t.length <= 60;
-}

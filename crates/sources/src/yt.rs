@@ -1,6 +1,5 @@
-//! The YouTube Music source: talks to the Kotlin sidecar (see
-//! `docs/sidecar-api.md` in the app repo). The sidecar is `:shared`'s
-//! catalogue client served over local HTTP; this module spawns, supervises
+//! The YouTube Music source: talks to the Kotlin sidecar, `:shared`'s
+//! catalogue client served over loopback HTTP. This module spawns, supervises
 //! and translates it.
 //!
 //! Process ownership: `YtMusicSource::launch` starts
@@ -656,7 +655,34 @@ impl YtMusicSource {
                 "java runtime {java} is not a regular file or is writable by another account"
             )));
         }
-        let (port, child, version) = spawn_and_await(&jar, &java, &token)?;
+        let mut chosen = None;
+        let mut first_error = None;
+        for candidate in java_candidates(&java) {
+            let primary = candidate == java;
+            // A path we are about to execute must be the file we validated;
+            // a bare name is resolved by the OS through PATH.
+            if !primary && Path::new(&candidate).is_file() && !spawnable(Path::new(&candidate)) {
+                continue;
+            }
+            match spawn_and_await(&jar, &candidate, &token) {
+                Ok(started) => {
+                    if !primary {
+                        tracing::info!(java = %candidate, "sidecar started with a fallback JVM");
+                    }
+                    chosen = Some((started, candidate));
+                    break;
+                }
+                Err(e) => {
+                    if primary {
+                        first_error = Some(e);
+                    }
+                }
+            }
+        }
+        let Some(((port, child, version), working_java)) = chosen else {
+            return Err(first_error
+                .unwrap_or_else(|| SourceError::Protocol("no usable Java runtime".into())));
+        };
         Ok(Self {
             port: Mutex::new(port),
             child: RwLock::new(child),
@@ -669,7 +695,7 @@ impl YtMusicSource {
             version: Mutex::new(version),
             token,
             jar,
-            java,
+            java: working_java,
             restart: Mutex::new(Restart::new()),
         })
     }
@@ -1070,6 +1096,27 @@ fn java_command(java: &str) -> Command {
         command.creation_flags(CREATE_NO_WINDOW);
     }
     command
+}
+
+/// Every JVM worth trying, in order: the resolved one first, then
+/// `$JAVA_HOME`, then `java` on PATH. A bundled runtime can be unexecutable
+/// (a truncated copy, a signature the kernel refuses); one bad binary must
+/// not disable the catalogue when the machine has a working JVM.
+fn java_candidates(primary: &str) -> Vec<String> {
+    let mut out = vec![primary.to_string()];
+    let mut push = |candidate: String| {
+        if !out.iter().any(|seen| seen == &candidate) {
+            out.push(candidate);
+        }
+    };
+    if let Ok(home) = std::env::var("JAVA_HOME") {
+        let java = PathBuf::from(home).join("bin").join(java_binary_name());
+        if java.is_file() {
+            push(java.to_string_lossy().into_owned());
+        }
+    }
+    push(java_binary_name().into());
+    out
 }
 
 fn discover_java() -> Option<String> {
@@ -1569,7 +1616,6 @@ mod host_allowlist_tests {
 #[cfg(test)]
 mod spawn_tests {
     use super::spawnable;
-    use std::path::Path;
 
     #[test]
     fn only_a_regular_file_another_account_cannot_write_is_executed() {

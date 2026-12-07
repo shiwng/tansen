@@ -1,6 +1,8 @@
 import { lyricsGet } from './http';
 
+
 let appleToken: Promise<string | null> | null = null;
+
 
 /**
  * Apple's web player token, scraped from its own script (through the

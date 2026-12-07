@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { sizedArtwork } from '@/lib/artwork';
 
+
 const remoteCache = new Map<string, string>();
+
 
 /**
  * True for a URL that already points at the `art://` protocol: queue rows and
@@ -73,7 +75,7 @@ const frame = 'relative isolate w-full overflow-hidden bg-joe artwork-stroke';
 /**
  * Fixed-aspect artwork: a neutral placeholder until the image decodes, then a
  * short fade (prompt §3). The 0.5px inner stroke is Apple's "has-borders"
- * treatment (report §1).
+ * treatment.
  */
 export function Artwork({ src, displayWidth, aspect = 1, radius, className, eager }: ArtworkProps) {
   const [loaded, setLoaded] = useState(false);

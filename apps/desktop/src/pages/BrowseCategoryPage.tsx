@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button } from 'glisse';
 import { ChevronLeft } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
@@ -250,12 +251,9 @@ function CategoryDetail({ category }: { category: BrowseCategory }) {
           <span>
             {failed === 1 ? 'One category shelf could not load.' : `${failed} category shelves could not load.`}
           </span>
-          <button
-            onClick={retry}
-            className="rounded-pill bg-quinary px-3 py-1 type-callout-emphasized text-primary hover:bg-quaternary"
-          >
+          <Button size="sm" onClick={retry}>
             Retry
-          </button>
+          </Button>
         </div>
       )}
 
@@ -264,12 +262,9 @@ function CategoryDetail({ category }: { category: BrowseCategory }) {
           <p className="type-body text-secondary">
             The catalogue has no results for {category.label} right now.
           </p>
-          <button
-            onClick={retry}
-            className="mt-3 rounded-pill bg-quinary px-4 py-2 type-callout-emphasized text-primary hover:bg-quaternary"
-          >
+          <Button size="md" className="mt-3" onClick={retry}>
             Try again
-          </button>
+          </Button>
         </div>
       )}
     </div>

@@ -65,7 +65,12 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .register_uri_scheme_protocol("art", move |_ctx, request| {
-            serve_art(&art_root, request.uri().path())
+            let origin = request
+                .headers()
+                .get("origin")
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_string);
+            serve_art(&art_root, request.uri().path(), origin.as_deref())
         })
         .setup(|app| {
             let dir = data_dir();
@@ -704,13 +709,34 @@ fn stale_bundled_path(stored: &str, bundled: &std::path::Path) -> bool {
     !path.is_file() || path.components().any(|c| c.as_os_str() == "resources")
 }
 
-fn serve_art(art_root: &std::path::Path, uri_path: &str) -> tauri::http::Response<Vec<u8>> {
+/// The app's own origins: the dev server and the two webview hosts Tauri
+/// uses on macOS and Windows. Anything else gets no CORS grant at all.
+const ART_ORIGINS: &[&str] = &[
+    "http://localhost:1420",
+    "http://127.0.0.1:1420",
+    "tauri://localhost",
+    "http://tauri.localhost",
+    "https://tauri.localhost",
+];
+
+fn serve_art(
+    art_root: &std::path::Path,
+    uri_path: &str,
+    origin: Option<&str>,
+) -> tauri::http::Response<Vec<u8>> {
     use tauri::http::Response;
     let path = uri_path.trim_start_matches('/');
     let decoded = percent_encoding::percent_decode_str(path)
         .decode_utf8_lossy()
         .into_owned();
+    // `art://` paths are absolute; the leading slash the URI path carries is
+    // what makes them so, so it is put back rather than trusted to survive.
     let file = PathBuf::from(&decoded);
+    let file = if file.is_absolute() {
+        file
+    } else {
+        PathBuf::from(format!("/{decoded}"))
+    };
     // Containment is judged on canonical paths: `Path::starts_with` alone
     // is a lexical component-prefix match, so an art-root-prefixed path
     // with embedded `..` passed the old check while the OS resolved the
@@ -731,20 +757,54 @@ fn serve_art(art_root: &std::path::Path, uri_path: &str) -> tauri::http::Respons
         _ => "application/octet-stream",
     };
     match std::fs::read(&real_file) {
-        Ok(bytes) => Response::builder()
-            .status(200)
-            .header("Content-Type", mime)
-            .header("Cache-Control", "max-age=86400")
-            .body(bytes)
-            .unwrap(),
+        // CORS: the liquid-glass layer paints the page into a canvas to refract
+        // it, and a canvas cannot hold an image it was not allowed to read. Only
+        // this app's own webview origins are granted, so no other document can
+        // read the cached artwork even if it reaches the protocol.
+        Ok(bytes) => {
+            let mut response = Response::builder()
+                .status(200)
+                .header("Content-Type", mime)
+                .header("Cache-Control", "max-age=86400");
+            if let Some(allowed) = origin.filter(|o| ART_ORIGINS.contains(o)) {
+                response = response.header("Access-Control-Allow-Origin", allowed);
+            }
+            response.body(bytes).unwrap()
+        }
         Err(_) => Response::builder().status(500).body(Vec::new()).unwrap(),
     }
 }
 
 #[cfg(test)]
 mod path_tests {
-    use super::stale_bundled_path;
+    use super::{serve_art, stale_bundled_path};
     use std::path::Path;
+
+    #[test]
+    fn artwork_cors_is_granted_to_this_app_only() {
+        let root = std::env::temp_dir().join("tansen-art-cors-test");
+        std::fs::create_dir_all(&root).unwrap();
+        let file = root.join("cover.png");
+        std::fs::write(&file, [0x89, b'P', b'N', b'G']).unwrap();
+
+        // art:// carries an absolute path, as the webview hands it over.
+        let path = file.to_string_lossy().into_owned();
+        let own = serve_art(&root, &path, Some("http://localhost:1420"));
+        assert_eq!(
+            own.headers().get("access-control-allow-origin").unwrap(),
+            "http://localhost:1420"
+        );
+
+        let foreign = serve_art(&root, &path, Some("https://example.com"));
+        assert!(foreign
+            .headers()
+            .get("access-control-allow-origin")
+            .is_none());
+        let none = serve_art(&root, &path, None);
+        assert!(none.headers().get("access-control-allow-origin").is_none());
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn stale_build_paths_self_heal_but_user_choices_do_not() {
@@ -811,7 +871,7 @@ mod art_tests {
         }
 
         // Legitimate in-root request still serves.
-        let ok = serve_art(&root, &uri_of(&inner));
+        let ok = serve_art(&root, &uri_of(&inner), None);
         assert_eq!(ok.status(), 200);
         assert_eq!(ok.body(), b"\x89PNG fake");
 
@@ -819,13 +879,13 @@ mod art_tests {
         // so the path's own leading slash is dropped here).
         let raw = root.display().to_string();
         let traversal = format!("/{}/../tansen-art-test-outside.txt", &raw[1..]);
-        let refused = serve_art(&root, &traversal);
+        let refused = serve_art(&root, &traversal, None);
         assert_eq!(refused.status(), 404, "raw .. traversal must not serve");
         assert!(refused.body().is_empty());
 
         // The encoded form the webview actually produces.
         let encoded = uri_of(&root.join("../tansen-art-test-outside.txt"));
-        let refused = serve_art(&root, &encoded);
+        let refused = serve_art(&root, &encoded, None);
         assert_eq!(
             refused.status(),
             404,
@@ -837,7 +897,7 @@ mod art_tests {
         {
             let link = root.join("link.png");
             std::os::unix::fs::symlink(&outside, &link).unwrap();
-            let via_symlink = serve_art(&root, &uri_of(&link));
+            let via_symlink = serve_art(&root, &uri_of(&link), None);
             assert_eq!(via_symlink.status(), 404, "symlink escape must not serve");
         }
 

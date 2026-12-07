@@ -1,9 +1,10 @@
-import { Search, X } from 'lucide-react';
-import { Glass } from 'glisse';
+import { Search } from 'lucide-react';
+import { SearchField as GlassSearchField } from 'glisse';
 import { useCallback, useDeferredValue, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { invoke } from '@tauri-apps/api/core';
+import { AppGlass } from '@/glass/AppGlass';
 import type { MusicItem } from '@/data/music/types';
 import { Artwork } from './Artwork';
 import { hrefFor } from './links';
@@ -13,7 +14,7 @@ import { TrackMenu } from './TrackMenu';
 type Option = { kind: 'query'; text: string; typed: string; rest: string } | { kind: 'item'; item: MusicItem };
 
 /**
- * The centred search field and its suggestions (report §6): a pill field, and
+ * The centred search field and its suggestions: a pill field, and
  * a glass dropdown of completions, then artist, album and song suggestions.
  * Arrow keys move through it; Enter picks; Escape closes.
  */
@@ -82,21 +83,19 @@ export function SearchField({
 
   return (
     <div className="relative w-[min(421px,100%)]">
-      <Glass className="header-glass rounded-pill">
-        <form
-          className="relative flex h-[38px] items-center rounded-pill"
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            pick(active >= 0 ? options[active] : undefined);
-          }}
-        >
-          <Search size={15} strokeWidth={2.4} className="pointer-events-none absolute left-2.5 text-secondary" aria-hidden="true" />
-          <input
+      <div className="relative rounded-pill" data-glass-host>
+        <AppGlass swell={false} />
+        <form role="search" onSubmit={(e) => { e.preventDefault(); pick(active >= 0 ? options[active] : undefined); }}>
+          <GlassSearchField
             ref={input}
-            className="h-[38px] w-full rounded-pill bg-transparent pt-1.5 pr-[30px] pb-[5px] pl-7 type-body text-primary placeholder:text-tertiary focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
-            type="search"
             value={value}
+            onValueChange={(next) => {
+              setValue(next);
+              setOpen(true);
+              setActive(-1);
+              onInputChange?.(next);
+          }}
+            icon={<Search size={15} strokeWidth={2.4} />}
             placeholder={placeholder}
             aria-label="Search"
             role="combobox"
@@ -105,12 +104,7 @@ export function SearchField({
             aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
             autoComplete="off"
             spellCheck={false}
-            onChange={(e) => {
-              setValue(e.target.value);
-              setOpen(true);
-              setActive(-1);
-              onInputChange?.(e.target.value);
-            }}
+            style={{ height: 38, maxWidth: 'none' }}
             onFocus={() => setOpen(true)}
             onBlur={() => setTimeout(() => { if (!menuOpen.current) setOpen(false); }, 120)}
             onKeyDown={(e) => {
@@ -125,29 +119,17 @@ export function SearchField({
               }
             }}
           />
-          {value && (
-            <button
-              type="button"
-              className="absolute right-[9px] grid size-4 place-items-center rounded-full bg-tertiary text-page"
-              aria-label="Clear"
-              onClick={() => {
-                setValue('');
-                onInputChange?.('');
-                input.current?.focus();
-              }}
-            >
-              <X size={12} strokeWidth={3} />
-            </button>
-          )}
         </form>
-      </Glass>
+      </div>
       {showList && (
         // The dropdown: 302px of glass, 3px under the field.
         <ul
           id={listId}
           className="glass-edge absolute top-[calc(100%+3px)] left-0 z-(--z-contextual-menus) max-h-[min(700px,70vh)] w-[302px] overflow-y-auto rounded-[9px] bg-thick-material py-1.5 shadow-[0_0_0_0.5px_var(--vibrantDivider),0_8px_40px_#0000008c] [backdrop-filter:var(--dynamicBlurHero)]"
           role="listbox"
+          data-glass-host
         >
+          <AppGlass swell={false} />
           {options.map((option, i) => {
             const item = option.kind === 'item' ? option.item : null;
             const playable = item !== null && (item.kind === 'song' || item.kind === 'video');

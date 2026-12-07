@@ -73,7 +73,7 @@ const FAR_LINES =
   ':not(.prev-2):not(.prev-3):not(.next-2):not(.next-3):not(.lyrics-gap) { opacity: 0.46; }';
 
 /**
- * The full-screen player's sizing (report §7): its line size, set on the host
+ * The full-screen player's sizing: its line size, set on the host
  * by breakpoint, replaces all three of am-lyrics' container tiers, and the
  * current line sits a third of the way down. Scoped to `data-full`, so the
  * side panel keeps the library's own sizes.
@@ -318,13 +318,13 @@ function ProviderPicker({ current, full }: { current: LyricsSourceId | null; ful
 }
 
 const panel = 'group/panel relative isolate flex min-h-0 flex-1 flex-col overflow-hidden';
-// The full-screen player's column (report §7): lines 26px, then 30px from 980px, 36px from 1320px and 42px from 1680px.
+// The full-screen player's column: lines 26px, then 30px from 980px, 36px from 1320px and 42px from 1680px.
 const fullSizes =
   '[--tansen-lyric-size:26px] min-[980px]:[--tansen-lyric-size:30px] min-[1320px]:[--tansen-lyric-size:36px] min-[1680px]:[--tansen-lyric-size:42px]';
 
 /**
  * The lyrics, with their provider picker and empty states: the side panel
- * (report §7), and the right-hand column of the full-screen player, where the
+ *, and the right-hand column of the full-screen player, where the
  * lines are larger and the player's mesh stands in for the Canvas.
  */
 export function LyricsPanel({ variant = 'panel' }: { variant?: 'panel' | 'full' }) {

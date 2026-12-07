@@ -1,8 +1,11 @@
+import { Button } from 'glisse';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { useRouteError } from 'react-router';
 
+
 /** Tansen's own persisted frontend keys; the backend library and settings stay. */
 const UI_KEY_PREFIXES = ['tansen:'];
+
 
 function resetUiState() {
   for (const key of Object.keys(localStorage)) {
@@ -35,12 +38,9 @@ export class AppError extends Component<{ children?: ReactNode; error?: Error; i
         <section className="rounded-[10px] bg-quinary px-4 py-3">
           <p className="type-body-emphasized">This section couldn't load</p>
           <p className="mt-1 type-callout text-secondary">{error.message}</p>
-          <button
-            className="mt-2 rounded-[8px] bg-quinary px-3 py-1.5 type-callout-emphasized text-primary"
-            onClick={() => this.setState({ error: null })}
-          >
+          <Button size="sm" className="mt-2" onClick={() => this.setState({ error: null })}>
             Retry
-          </button>
+          </Button>
         </section>
       );
     }
@@ -53,21 +53,18 @@ export class AppError extends Component<{ children?: ReactNode; error?: Error; i
           app's saved playback queue and view settings.
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-2">
-          <button className="rounded-pill bg-white px-4 py-2 type-body-emphasized text-black" onClick={() => location.reload()}>
+          <Button variant="filled" size="md" onClick={() => location.reload()}>
             Reload
-          </button>
-          <a className="rounded-pill bg-quinary px-4 py-2 type-body-emphasized" href="/home">
+          </Button>
+          <Button size="md" onClick={() => location.assign('/home')}>
             Go to Home
-          </a>
-          <button className="rounded-pill bg-quinary px-4 py-2 type-body" onClick={resetUiState}>
+          </Button>
+          <Button size="md" onClick={resetUiState}>
             Reset UI state
-          </button>
-          <button
-            className="rounded-pill bg-quinary px-4 py-2 type-body"
-            onClick={() => void navigator.clipboard.writeText(details)}
-          >
+          </Button>
+          <Button size="md" onClick={() => void navigator.clipboard.writeText(details)}>
             Copy details
-          </button>
+          </Button>
         </div>
       </div>
     );

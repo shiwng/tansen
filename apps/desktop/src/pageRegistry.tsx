@@ -1,5 +1,6 @@
 import { lazy, type ComponentType, type ReactNode, Suspense } from 'react';
 
+
 /** The app's pages, all lazy, as the upstream registry does. */
 export interface PageRoute {
   path: string;

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { GRID, meshPalette, type Rgb } from '@/lib/meshPalette';
 
+
 /*
  * The 2D fallback's banding is broken up by a still film of grain (bg-grain).
  * The WebGL mesh dithers itself, finer and per frame, so it goes without.
@@ -187,7 +188,7 @@ function canvasRenderer(canvas: HTMLCanvasElement): Renderer | null {
 
 /**
  * The full-screen player's background: the artwork's colours as a slowly
- * drifting mesh gradient (report §7, "the artwork, blurred and animated").
+ * drifting mesh gradient.
  * It moves only while the music plays and motion is allowed, cross-fades to
  * each new track's colours, and draws nothing while the tab is hidden.
  */

@@ -1,5 +1,6 @@
 import type { ArtistRef } from '@/data/music/types';
 
+
 /**
  * The phone's credit line (shared/…/data/model/ArtistCredits.kt and
  * sharedUi/…/ui/player/ArtistCredits.kt), ported as is: which artists a byline
@@ -26,12 +27,6 @@ const CREDIT_JOINER = /\s*,\s*|\s*，\s*|\s+&\s+|\s+＆\s+|\s*•\s*|\s*·\s*|\s
  */
 export function normalizedArtistName(raw: string): string {
   return raw.normalize('NFD').replace(/[̀-ͯ]+/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-}
-
-/** Whether a search answer is exactly the artist asked for; a blank name matches nothing. */
-export function isExactArtistMatch(answer: string, wanted: string): boolean {
-  const name = normalizedArtistName(wanted);
-  return name !== '' && normalizedArtistName(answer) === name;
 }
 
 /**

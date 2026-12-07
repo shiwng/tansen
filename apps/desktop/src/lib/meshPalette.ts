@@ -1,11 +1,15 @@
 import { artworkAtPixels } from './artwork';
 
+
 export type Rgb = [number, number, number];
+
 
 /** The mesh is the artwork averaged into a GRID × GRID square of means. */
 export const GRID = 4;
 
+
 const cache = new Map<string, Rgb[]>();
+
 
 /**
  * Pushes a cell's colour toward something white text stands on: a little more

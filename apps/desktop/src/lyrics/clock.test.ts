@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { isJump, LyricClock } from './clock';
 
+
 // Ported from the native app's LyricClockTest.kt.
 
+
 const FRAME_MS = 1000 / 60;
+
 
 /** A small seeded generator, so a failure reproduces. */
 function seeded(seed: number): () => number {

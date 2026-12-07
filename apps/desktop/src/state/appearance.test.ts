@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readAppearance, useAppearance } from './appearance';
 
+
 beforeEach(() => {
   localStorage.clear();
   document.documentElement.removeAttribute('data-glass');

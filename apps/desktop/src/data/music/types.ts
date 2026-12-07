@@ -36,7 +36,7 @@ export interface MusicItem {
   explicit: boolean;
 }
 
-/** How a shelf lays out (report §2 shelf types). */
+/** How a shelf lays out. */
 export type ShelfLayout = 'tracks' | 'square' | 'video' | 'circle';
 
 export interface BrowseLink {
@@ -142,32 +142,8 @@ export interface Category {
   link: BrowseLink;
 }
 
-export interface CategoryGroup {
-  title: string;
-  categories: Category[];
-}
-
-export interface SearchResults {
-  /** YouTube's top result card, plus the first of each kind, Apple-style. */
-  top: MusicItem[];
-  songs: MusicItem[];
-  artists: MusicItem[];
-  albums: MusicItem[];
-  playlists: MusicItem[];
-  videos: MusicItem[];
-}
-
 export interface Suggestions {
   /** Text completions; `typed` is the part matching the input (shown primary), the rest secondary. */
   queries: { text: string; typed: string; rest: string }[];
   items: MusicItem[];
-}
-
-/** A generic browse page (See All, a mood or genre). */
-export interface BrowsePage {
-  title: string;
-  shelves: Shelf[];
-  /** A flat grid, when the page is one. */
-  grid: MusicItem[];
-  tracks: Track[];
 }

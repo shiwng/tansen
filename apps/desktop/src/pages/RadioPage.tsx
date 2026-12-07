@@ -1,3 +1,4 @@
+import { Button } from 'glisse';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { invoke } from '@tauri-apps/api/core';
 import { Ellipsis, Heart, Info, ListMusic, Play, Plus, Sparkles, X } from 'lucide-react';
@@ -8,6 +9,7 @@ import { PlayIcon } from '@/components/icons/Transport';
 import { RadioWavesIcon } from '@/components/icons/NavIcons';
 import { ShelfScroller } from '@/components/music/ShelfView';
 import { SkeletonBlock } from '@/components/Skeleton';
+import { AppGlass } from '@/glass/AppGlass';
 import { discoveryToTrack, type DiscoveryTrack } from '@/lib/discovery';
 import {
   RADIO_PAGE_SIZE,
@@ -404,7 +406,9 @@ function StationInfoDialog({ station, onClose }: { station: RadioStation; onClos
         aria-modal="true"
         aria-label={`Station Info for ${station.name}`}
         className="glass-edge fixed top-1/2 left-1/2 z-[calc(var(--z-modal)+1)] w-[380px] max-w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-[12px] bg-context-menu p-5 text-primary shadow-[0_0_0_0.5px_var(--vibrantDivider),0_18px_60px_var(--glassMaterialShadowColor)] [backdrop-filter:var(--dynamicBlurMenu)]"
+        data-glass-host
       >
+        <AppGlass swell={false} />
         <header className="flex items-start justify-between gap-4">
           <div>
             <h2 className="type-title-3-emphasized">Station Info</h2>
@@ -428,23 +432,19 @@ function StationInfoDialog({ station, onClose }: { station: RadioStation; onClos
           ))}
         </dl>
         <footer className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
+          <Button
+            variant="filled"
+            size="sm"
             onClick={() => {
               void playStation(station);
               onClose();
             }}
-            className="inline-flex h-6 items-center rounded-pill bg-key px-3.5 type-body-emphasized text-white hover:opacity-90"
           >
             Play
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex h-6 items-center rounded-pill bg-quaternary px-3.5 type-body-emphasized text-primary hover:bg-gray-4"
-          >
+          </Button>
+          <Button size="sm" onClick={onClose}>
             Done
-          </button>
+          </Button>
         </footer>
       </div>
     </>
@@ -494,9 +494,9 @@ function CustomStream() {
           aria-label="Stream URL"
           className="min-w-0 flex-1 rounded-[10px] border-0 bg-quinary px-3 py-2 type-body text-primary outline-none placeholder:text-tertiary"
         />
-        <button type="submit" className="flex items-center gap-1.5 rounded-pill bg-key px-3.5 py-2 type-callout-emphasized text-white hover:opacity-90">
-          <Plus size={13} /> Add &amp; Play
-        </button>
+        <Button type="submit" variant="filled" size="sm" icon={<Plus size={13} />}>
+          Add &amp; Play
+        </Button>
       </form>
       {error && <p className="mt-2 type-callout text-key">{error}</p>}
       {custom.length > 0 && (

@@ -13,6 +13,7 @@ import {
 } from '@/components/icons/Transport';
 import { FavoriteButton } from '@/components/music/FavoriteButton';
 import { TrackMenu } from '@/components/music/TrackMenu';
+import { AppGlass } from '@/glass/AppGlass';
 import { usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
 import { Lcd } from './Lcd';
@@ -26,7 +27,7 @@ const action = 'grid h-7 w-6 place-items-center rounded-[4px] text-primary aria-
 // The actions the volume level slides in over: they fade out while it's open.
 const fading = `${action} ${fadeForVolume}`;
 
-/** The floating glass player pill (report §1). */
+/** The floating glass player pill. */
 export function PlayerBar() {
   const sidePanel = useUi((s) => s.sidePanel);
   const toggleSidePanel = useUi((s) => s.toggleSidePanel);
@@ -46,14 +47,17 @@ export function PlayerBar() {
   return (
     // The side panel overlays the page; the pill re-centres in what's left.
     <div
-      className="chrome-dim pointer-events-none absolute right-0 bottom-(--player-bottom-offset) left-(--web-navigation-width) z-[calc(var(--z-web-chrome)-1)] flex select-none justify-center px-5 transition-[padding-inline-end] duration-(--duration-panel) ease-panel data-[panel-open=true]:pe-[calc(var(--side-panel-width)+20px)] max-sm:hidden"
+      className="chrome-dim pointer-events-none absolute right-0 bottom-(--player-bottom-offset) left-0 z-[calc(var(--z-web-chrome)-1)] flex select-none justify-center px-5 transition-[padding-inline-end] duration-(--duration-panel) ease-panel data-[panel-open=true]:pe-[calc(var(--side-panel-width)+20px)] max-sm:hidden"
       data-panel-open={sidePanel !== null}
     >
       <div
         className="glass-pill group/pill pointer-events-auto relative grid h-(--player-pill-height) w-[min(700px,100%)] grid-cols-[168px_minmax(0,1fr)_auto] items-center rounded-pill px-3.5"
         role="region"
         aria-label="Player"
+        data-glass-host
       >
+        {/* Live: the page keeps scrolling behind the pill. */}
+        <AppGlass swell={false} live />
         <div className="flex items-center justify-between pr-2">
           <button className={toggle} aria-label="Shuffle" aria-pressed={shuffle} onClick={toggleShuffle}>
             <ShuffleIcon size={28} />

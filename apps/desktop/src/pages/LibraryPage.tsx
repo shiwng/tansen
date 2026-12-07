@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { open } from '@tauri-apps/plugin-dialog';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { Button } from 'glisse';
 import { FolderPlus, Loader2, RefreshCw, SquarePen } from 'lucide-react';
 import { Artwork } from '@/components/music/Artwork';
 import { EmptyLibrary } from '@/components/music/EmptyLibrary';
@@ -65,25 +66,27 @@ function ScanButtons() {
         </span>
       )}
       {!scanning && summary && <span className="type-callout text-secondary">{summary}</span>}
-      <button
+      <Button
+        size="md"
+        loading={scanning}
+        icon={<RefreshCw size={14} />}
         onClick={() => void invoke('scan_start')}
         disabled={scanning}
-        className="flex items-center gap-1.5 rounded-pill bg-quinary px-3.5 py-2 type-callout-emphasized text-primary hover:bg-quaternary disabled:opacity-50"
       >
-        {scanning ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
         Rescan
-      </button>
-      <button
+      </Button>
+      <Button
+        size="md"
+        variant="filled"
+        icon={<FolderPlus size={14} />}
         onClick={async () => {
           const sel = await open({ directory: true, multiple: false, title: 'Choose a music folder' });
           if (typeof sel === 'string') void invoke('folder_add', { path: sel }).then(() => invoke('scan_start'));
         }}
         disabled={scanning}
-        className="flex items-center gap-1.5 rounded-pill bg-key px-3.5 py-2 type-callout-emphasized text-white hover:opacity-90 disabled:opacity-50"
       >
-        <FolderPlus size={13} />
         Import folder
-      </button>
+      </Button>
     </>
   );
 }
@@ -246,13 +249,14 @@ function PlaylistsSection() {
   return (
     <div>
       <Header title="All Playlists">
-        <button
+        <Button
+          variant="filled"
+          size="md"
+          icon={<SquarePen size={14} />}
           onClick={() => setCreating(true)}
-          className="flex items-center gap-1.5 rounded-pill bg-key px-3.5 py-2 type-callout-emphasized text-white hover:opacity-90"
         >
-          <SquarePen size={13} />
           New playlist
-        </button>
+        </Button>
       </Header>
       {creating && (
         <form
@@ -272,12 +276,12 @@ function PlaylistsSection() {
             className="min-w-0 flex-1 rounded-[10px] border-0 bg-quinary px-3 py-2 type-body text-primary outline-none"
             aria-label="Playlist name"
           />
-          <button type="submit" className="rounded-pill bg-key px-4 py-2 type-callout-emphasized text-white">
+          <Button type="submit" variant="filled" size="sm">
             Create
-          </button>
-          <button type="button" className="type-callout-emphasized text-secondary" onClick={() => setCreating(false)}>
+          </Button>
+          <Button type="button" size="sm" onClick={() => setCreating(false)}>
             Cancel
-          </button>
+          </Button>
         </form>
       )}
       {playlists.data && playlists.data.length > 0 && (

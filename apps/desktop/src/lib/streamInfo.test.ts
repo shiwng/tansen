@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mapStreamInfo } from './streamInfo';
 
+
 describe('mapStreamInfo', () => {
   it('null dto maps to null (entry not resolved yet)', () => {
     expect(mapStreamInfo(null)).toBeNull();

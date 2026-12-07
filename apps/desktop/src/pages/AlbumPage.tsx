@@ -1,3 +1,4 @@
+import { Button } from 'glisse';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useParams } from 'react-router';
@@ -70,13 +71,9 @@ function LocalAlbumPage({ albumKey: key }: { albumKey: string }) {
         extra={
           <div className="flex items-center gap-2">
             <AlbumSaveButton albumKey={key} sourceKind="local" />
-            <button
-              className="rounded-pill bg-quinary px-4 py-2 type-callout-emphasized text-primary hover:bg-quaternary"
-              onClick={() => void downloadAlbum()}
-              disabled={tracks.data.length === 0}
-            >
+            <Button size="md" onClick={() => void downloadAlbum()} disabled={tracks.data.length === 0}>
               Download album
-            </button>
+            </Button>
           </div>
         }
       />

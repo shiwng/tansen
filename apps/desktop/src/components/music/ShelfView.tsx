@@ -8,7 +8,7 @@ import { browseHref } from './links';
 import { CircleLockup, SquareLockup, TrackLockup, VideoLockup } from './Lockups';
 import { playList } from './play';
 
-// Arrow buttons (report §2): 28×52 glass pills, only ≥1000px, shown on shelf hover.
+// Arrow buttons: 28×52 glass pills, only ≥1000px, shown on shelf hover.
 const arrow =
   'absolute top-1/2 z-3 hidden h-13 w-7 -translate-y-1/2 place-items-center rounded-pill bg-thin-material text-secondary opacity-0 transition-[opacity,background-color,color] duration-(--duration-arrow) ease-linear [backdrop-filter:var(--dynamicBlurHero)] hover:text-primary disabled:pointer-events-none lg:grid lg:enabled:group-hover/shelf:opacity-100';
 
@@ -26,7 +26,7 @@ function renderItem(shelf: Shelf, item: MusicItem): ReactNode {
 }
 
 /**
- * A shelf's scrolling row with Apple's hover arrows (report §2), around any
+ * A shelf's scrolling row with Apple's hover arrows, around any
  * list items: the shelves below, and the artist page's Top Songs.
  */
 export function ShelfScroller({ kind, children }: { kind: ShelfKind; children: ReactNode }) {
@@ -131,7 +131,7 @@ export function TrackShelf({ title, to, tracks, source }: { title: string; to?: 
   );
 }
 
-/** A titled horizontal shelf (report §2): grid columns per breakpoint, scroll-snap, hover arrows. */
+/** A titled horizontal shelf: grid columns per breakpoint, scroll-snap, hover arrows. */
 export function ShelfView({ shelf }: { shelf: Shelf }) {
   return (
     <section className={shelfSection} aria-label={shelf.title}>

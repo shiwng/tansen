@@ -60,13 +60,6 @@ pub struct StreamInfo {
 }
 
 impl RodioFactory {
-    pub fn new(
-        resolve: Box<dyn Fn(u64) -> Option<ResolvedMedia> + Send + Sync>,
-        cache: Option<Arc<StreamCache>>,
-    ) -> Self {
-        Self::with_resolver(resolve, None, cache, StreamRequest::Best)
-    }
-
     pub fn with_resolver(
         resolve: Box<dyn Fn(u64) -> Option<ResolvedMedia> + Send + Sync>,
         resolver: Option<Arc<Resolver>>,
@@ -299,15 +292,6 @@ impl RodioFactory {
         }
     }
 
-    pub fn frames(&self) -> (u64, u64) {
-        match self.pipeline.lock() {
-            Ok(guard) => match guard.as_ref() {
-                Some(p) => (p.frames_played(), p.pos_ms()),
-                None => (0, 0),
-            },
-            Err(_) => (0, 0),
-        }
-    }
 }
 
 impl PipelineFactory for RodioFactory {
@@ -630,7 +614,7 @@ mod stream_info_tests {
 
     #[test]
     fn stream_info_maps_fields_and_fallback() {
-        let factory = RodioFactory::new(Box::new(|_| None), None);
+        let factory = RodioFactory::with_resolver(Box::new(|_| None), None, None, StreamRequest::Best);
         // Local file entry: no registered key => never a fallback.
         factory.record_resolved(EntryId(1), media(SourceKind::Local, "FLAC", Some(true)));
         let info = factory.stream_info(1).unwrap();

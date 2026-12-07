@@ -41,11 +41,6 @@ mod tests {
     use super::*;
     use std::io::{Read, Write};
 
-    #[test]
-    fn text_cap_constant_is_sane() {
-        assert!(TEXT_MAX_BYTES >= 1024 * 1024);
-    }
-
     fn serve_once(response: &'static [u8], body: &'static [u8]) -> String {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = listener.local_addr().unwrap();

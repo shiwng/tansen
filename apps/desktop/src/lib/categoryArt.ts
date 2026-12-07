@@ -1,5 +1,6 @@
 import type { DiscoveryCard } from './discovery';
 
+
 /**
  * Category artwork: the first real artist portrait returned for the category's
  * catalogue search. Selection is deterministic (no random pick, no shared

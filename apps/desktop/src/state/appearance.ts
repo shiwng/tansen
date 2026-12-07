@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+
 /**
  * Appearance preferences (Settings → Appearance), persisted to
  * localStorage so they survive restarts. The store owns the three visual

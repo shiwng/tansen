@@ -41,8 +41,8 @@ export function restoreBrowseOrigin(): () => void {
 
   const top = Math.max(0, scrollTop);
   let second = 0;
-  // Two frames: the first lets the grid lay out, the second lets Lenis settle
-  // before the offset is written.
+  // Two frames: the first lets the grid lay out, the second writes the offset
+  // once the new heights are measurable.
   const first = requestAnimationFrame(() => {
     second = requestAnimationFrame(() => {
       const page = scroller();

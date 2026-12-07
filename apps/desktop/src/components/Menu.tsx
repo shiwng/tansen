@@ -10,6 +10,7 @@ import {
   type Ref,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { AppGlass } from '@/glass/AppGlass';
 
 export type MenuPlacement = 'above-start' | 'above-end' | 'below-end' | 'left-start';
 
@@ -28,7 +29,7 @@ interface MenuProps {
   children: ReactNode;
 }
 
-/** The shared Apple context-menu surface (report §8). */
+/** The shared Apple context-menu surface. */
 const panelClass =
   'fixed animate-menu-in overflow-y-auto overscroll-contain rounded-[10px] bg-context-menu px-[7px] py-[5px] shadow-[0_0_0_0.5px_var(--vibrantDivider),0_10px_40px_var(--glassMaterialShadowColor)] [backdrop-filter:var(--dynamicBlurMenu)]';
 
@@ -188,7 +189,9 @@ export function Menu({
         style={position}
         role="menu"
         aria-label={label}
+        data-glass-host
       >
+        <AppGlass swell={false} />
         {children}
       </div>
     </>,
@@ -382,7 +385,9 @@ export function MenuSubmenu({ label, menuLabel, icon, width = 213, children }: M
             aria-label={menuLabel ?? (typeof label === 'string' ? label : 'Submenu')}
             onPointerEnter={cancelClose}
             onPointerLeave={scheduleClose}
+            data-glass-host
           >
+            <AppGlass swell={false} />
             {children}
           </div>,
           document.body,

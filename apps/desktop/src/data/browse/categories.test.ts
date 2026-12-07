@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BROWSE_CATEGORIES, findBrowseCategory } from './categories';
 
+
 const REQUIRED = [
   'Bollywood',
   'Punjabi',

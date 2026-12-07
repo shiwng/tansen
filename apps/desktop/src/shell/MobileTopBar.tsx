@@ -1,15 +1,16 @@
 import { Menu } from 'lucide-react';
+import { SidebarTrigger } from 'glisse';
+import { AppGlass } from '@/glass/AppGlass';
 import { LogoMark } from '@/components/icons/LogoMark';
-import { useUi } from '@/state/ui';
 
 /** The <484px top bar: drawer toggle, wordmark. (Upstream's, minus the extension chip.) */
 export function MobileTopBar() {
-  const setDrawerOpen = useUi((s) => s.setDrawerOpen);
   return (
-    <header className="absolute inset-x-0 top-0 z-(--z-web-chrome) flex h-(--mobile-top-bar-height) items-center gap-1 glass-material max-md:px-2 max-sm:flex sm:hidden">
-      <button className="grid size-9 place-items-center rounded-nav text-primary hover:bg-quinary" aria-label="Open menu" onClick={() => setDrawerOpen(true)}>
+    <header className="absolute inset-x-0 top-0 z-(--z-web-chrome) flex h-(--mobile-top-bar-height) items-center gap-1 glass-material max-md:px-2 max-sm:flex sm:hidden" data-glass-host>
+      <AppGlass swell={false} />
+      <SidebarTrigger className="grid size-9 place-items-center rounded-nav text-primary hover:bg-quinary" aria-label="Open menu">
         <Menu size={20} />
-      </button>
+      </SidebarTrigger>
       <span className="flex items-center gap-2">
         <LogoMark size={18} className="text-primary" />
         <span className="type-[700_16px/20px]">Tansen</span>

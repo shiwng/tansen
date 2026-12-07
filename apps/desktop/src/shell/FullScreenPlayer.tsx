@@ -137,7 +137,7 @@ const artworkLayer = 'absolute inset-0 size-full rounded-[inherit] object-cover 
 const IDLE_MS = 3000;
 
 /**
- * The full-screen player (report §7): the artwork on the left with the
+ * The full-screen player: the artwork on the left with the
  * track's names, the seek line and the transport under it; the lyrics, the
  * same am-lyrics panel as the side panel's, on the right; all over a mesh
  * gradient of the artwork's colours. With the lyrics closed, the artwork

@@ -1,13 +1,15 @@
 import { create } from 'zustand';
 
+
 export type SidePanel = 'up-next' | 'lyrics' | null;
 
+
 interface UiState {
-  /** The right-hand glass panel (report §7); one of Up Next or Lyrics at a time. */
+  /** The right-hand glass panel; one of Up Next or Lyrics at a time. */
   sidePanel: SidePanel;
   toggleSidePanel: (panel: Exclude<SidePanel, null>) => void;
   closeSidePanel: () => void;
-  /** The full-screen player: artwork, controls and lyrics over the artwork's mesh (report §7). */
+  /** The full-screen player: artwork, controls and lyrics over the artwork's mesh. */
   fullScreen: boolean;
   setFullScreen: (open: boolean) => void;
   /** The sidebar as a drawer, below 484px where it's otherwise hidden. */

@@ -60,7 +60,8 @@ struct Profile {
     artists: Vec<ArtistScore>,
     tracks: Vec<AggTrack>,
     recent: Vec<ListeningEvent>,
-    seed: Option<String>,
+    /// Strongest youtube tracks to expand, most personal first.
+    seeds: Vec<String>,
 }
 
 #[derive(Clone)]
@@ -129,6 +130,15 @@ fn map_related(t: &DiscoveryTrack) -> HomeItem {
     }
 }
 
+/// A YouTube id is 11 characters of base64url. Anything else is not a video
+/// and must not be handed to the thumbnail CDN.
+fn looks_like_video_id(id: &str) -> bool {
+    id.len() == 11
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
+
 fn event_item(e: &ListeningEvent) -> HomeItem {
     HomeItem {
         kind: "song".to_string(),
@@ -139,7 +149,12 @@ fn event_item(e: &ListeningEvent) -> HomeItem {
         },
         title: e.title.clone(),
         subtitle: e.artist.clone(),
-        thumbnail_url: e.artwork_url.clone(),
+        // Older events were written before the artwork was carried through,
+        // so their cover comes from the video id: every YouTube video has one.
+        thumbnail_url: e.artwork_url.clone().or_else(|| {
+            (e.key_source == "youtube" && looks_like_video_id(&e.key_id))
+                .then(|| format!("https://i.ytimg.com/vi/{}/hqdefault.jpg", e.key_id))
+        }),
         duration_sec: if e.duration_ms > 0 {
             Some(e.duration_ms as f64 / 1000.0)
         } else {
@@ -174,11 +189,54 @@ fn artist_item(artist: &DiscoveryArtist, thumbnail: Option<String>) -> Option<Ho
     })
 }
 
+/// Names the listener actually listens to: every artist in the profile, the
+/// artists they follow, and the artists around their seeds. Catalogue shelves
+/// are filtered through this so Home never fills up with strangers.
+fn taste_from(profile: &Profile, related: &[DiscoveryTrack]) -> HashSet<String> {
+    let mut taste = HashSet::new();
+    let mut add = |name: &str| {
+        let lower = name.trim().to_lowercase();
+        // Two letters would match half the catalogue; real artist names are longer.
+        if lower.chars().count() >= 3 {
+            taste.insert(lower);
+        }
+    };
+    for artist in &profile.artists {
+        add(&artist.name);
+    }
+    for (_, name) in &profile.followed {
+        add(name);
+    }
+    for track in related {
+        add(&track.artist);
+        for artist in &track.artists {
+            add(&artist.name);
+        }
+    }
+    taste
+}
+
+/// True when a catalogue card is by (or named after) someone in the taste set.
+fn on_taste(item: &HomeItem, taste: &HashSet<String>) -> bool {
+    if taste.is_empty() {
+        return true;
+    }
+    let title = item.title.to_lowercase();
+    let subtitle = item.subtitle.to_lowercase();
+    taste
+        .iter()
+        .any(|name| subtitle.contains(name.as_str()) || title.contains(name.as_str()))
+}
+
+/// Minimum rows for a filtered catalogue shelf to earn its place.
+const CATALOGUE_MIN_ROWS: usize = 4;
+
 fn catalogue_sections(
     home: Option<DiscoveryHome>,
     explore: Option<DiscoveryHome>,
     releases: Option<DiscoveryHome>,
     dismissed: &HashSet<(String, String)>,
+    taste: &HashSet<String>,
 ) -> (Vec<HomeItem>, Vec<HomeSection>) {
     let mut sections = Vec::new();
     let mut featured = Vec::new();
@@ -201,9 +259,12 @@ fn catalogue_sections(
                 .iter()
                 .map(map_catalogue_item)
                 .filter(|item| item.kind != "unknown" && !dismissed.contains(&item_key(item)))
+                .filter(|item| on_taste(item, taste))
                 .take(SECTION_ITEM_LIMIT)
                 .collect();
-            if items.is_empty() {
+            // An upstream shelf trimmed to a handful of rows is no longer the
+            // shelf it claims to be; a listener's own rows say more.
+            if items.len() < CATALOGUE_MIN_ROWS {
                 continue;
             }
             for item in &items {
@@ -372,21 +433,27 @@ fn build_profile(
         .cloned()
         .collect();
 
-    let mut seed = liked_tracks
-        .iter()
-        .find(|(source, _)| source == "youtube")
-        .map(|(_, id)| id.clone());
-    if seed.is_none() {
-        seed = tracks
-            .iter()
-            .find(|t| t.event.key_source == "youtube")
-            .map(|t| t.event.key_id.clone());
+    // Three seeds, most personal first: liked tracks, then what the profile
+    // ranks highest, then the newest plays. One seed makes Home a single
+    // artist's radio; three keep it in the listener's taste without narrowing.
+    let mut seeds: Vec<String> = Vec::new();
+    for (source, id) in liked_tracks.iter() {
+        if source == "youtube" && !seeds.contains(id) && seeds.len() < 3 {
+            seeds.push(id.clone());
+        }
     }
-    if seed.is_none() {
-        seed = events
-            .iter()
-            .find(|e| e.key_source == "youtube")
-            .map(|e| e.key_id.clone());
+    for track in tracks.iter() {
+        if track.event.key_source == "youtube"
+            && !seeds.contains(&track.event.key_id)
+            && seeds.len() < 3
+        {
+            seeds.push(track.event.key_id.clone());
+        }
+    }
+    for event in events.iter() {
+        if event.key_source == "youtube" && !seeds.contains(&event.key_id) && seeds.len() < 3 {
+            seeds.push(event.key_id.clone());
+        }
     }
 
     Profile {
@@ -398,7 +465,7 @@ fn build_profile(
         artists,
         tracks,
         recent,
-        seed,
+        seeds,
     }
 }
 
@@ -756,7 +823,7 @@ pub async fn home_feed(state: &AppState, refresh: bool) -> Result<HomeFeed, Stri
         let yt_home = yt.clone();
         let yt_explore = yt.clone();
         let yt_releases = yt.clone();
-        let related_seed = profile.seed.clone();
+        let related_seeds = profile.seeds.clone();
         let yt_related = yt.clone();
 
         let home = tauri::async_runtime::spawn_blocking(move || {
@@ -772,9 +839,32 @@ pub async fn home_feed(state: &AppState, refresh: bool) -> Result<HomeFeed, Stri
                     .map_err(|e| e.to_string())
             })
         });
-        let related = tauri::async_runtime::spawn_blocking(move || match related_seed {
-            Some(id) => related_tracks(yt_related, id),
-            None => Ok(vec![]),
+        let related = tauri::async_runtime::spawn_blocking(move || {
+            // Every seed is expanded and merged, so the rows around one
+            // favourite do not decide the whole page. One failing seed does
+            // not sink the rest.
+            let mut merged: Vec<DiscoveryTrack> = Vec::new();
+            let mut seen: HashSet<String> = HashSet::new();
+            let mut failure: Option<String> = None;
+            for seed in related_seeds {
+                match related_tracks(yt_related.clone(), seed) {
+                    Ok(tracks) => {
+                        for track in tracks {
+                            if seen.insert(track.key.id.clone()) {
+                                merged.push(track);
+                            }
+                        }
+                    }
+                    Err(e) => failure = Some(e),
+                }
+                if merged.len() >= 80 {
+                    break;
+                }
+            }
+            match (merged.is_empty(), failure) {
+                (true, Some(e)) => Err(e),
+                _ => Ok(merged),
+            }
         });
 
         let (home, explore, releases, related) = tokio::join!(home, explore, releases, related);
@@ -827,9 +917,37 @@ pub async fn home_feed(state: &AppState, refresh: bool) -> Result<HomeFeed, Stri
         (None, None, None, vec![])
     };
 
-    let (featured, mut catalogue) = catalogue_sections(home, explore, releases, &profile.dismissed);
+    let taste = taste_from(&profile, &related);
+    let (catalogue_featured, mut catalogue) =
+        catalogue_sections(home, explore, releases, &profile.dismissed, &taste);
     let mut sections = personalized_sections(&profile, &related, library::scanner::now_secs());
     sections.append(&mut catalogue);
+    // Tiles above the shelves come from the listener's own rows first; the
+    // catalogue only fills what is left, so the top of Home is never a
+    // stranger's chart.
+    let featured = {
+        let mut out: Vec<HomeItem> = Vec::new();
+        let mut seen = HashSet::new();
+        for section in &sections {
+            for item in &section.items {
+                if out.len() >= 10 {
+                    break;
+                }
+                if item.thumbnail_url.is_some() && seen.insert(item_key(item)) {
+                    out.push(item.clone());
+                }
+            }
+        }
+        for item in catalogue_featured {
+            if out.len() >= 10 {
+                break;
+            }
+            if seen.insert(item_key(&item)) {
+                out.push(item);
+            }
+        }
+        out
+    };
 
     // Never repeat an identical item within one section.
     for section in &mut sections {
@@ -921,6 +1039,161 @@ mod tests {
     }
 
     #[test]
+    fn profile_keeps_three_distinct_seeds_most_personal_first() {
+        let now = 1_000_000;
+        let profile = build_profile(
+            vec![
+                event("a", "A", 60_000, false, now),
+                event("b", "B", 60_000, false, now),
+                event("c", "C", 60_000, false, now),
+                event("d", "D", 60_000, false, now),
+            ],
+            vec![KeyRef {
+                key_source: "youtube".into(),
+                key_id: "c".into(),
+            }],
+            vec![],
+            vec![],
+            vec![],
+            now,
+        );
+        assert_eq!(
+            profile.seeds.len(),
+            3,
+            "three seeds, not a list of everything"
+        );
+        assert_eq!(profile.seeds[0], "c", "the liked track comes first");
+        assert_eq!(profile.seeds.iter().filter(|id| *id == "c").count(), 1);
+    }
+
+    #[test]
+    fn catalogue_shelves_are_filtered_to_the_listeners_artists() {
+        let shelf_item = |title: &str, artist: &str, id: &str| sources::yt::DiscoveryHomeItem {
+            title: title.into(),
+            subtitle: artist.into(),
+            thumbnail_url: Some("https://img".into()),
+            video_id: Some(id.into()),
+            browse_id: None,
+            is_video: false,
+        };
+        let shelf = sources::yt::DiscoveryShelf {
+            title: "Trending".into(),
+            subtitle: String::new(),
+            layout: "list".into(),
+            more_browse_id: None,
+            more_params: None,
+            items: vec![
+                shelf_item("Known One", "EsDeeKid", "v1"),
+                shelf_item("Known Two", "EsDeeKid", "v2"),
+                shelf_item("Known Three", "EsDeeKid", "v3"),
+                shelf_item("Known Four", "Matthew Ifield", "v4"),
+                shelf_item("Stranger", "Someone Else", "v5"),
+            ],
+        };
+        let mut taste = HashSet::new();
+        taste.insert("esdeekid".to_string());
+        taste.insert("matthew ifield".to_string());
+        let (featured, sections) = catalogue_sections(
+            Some(DiscoveryHome {
+                shelves: vec![shelf],
+                continuation: None,
+            }),
+            None,
+            None,
+            &HashSet::new(),
+            &taste,
+        );
+        let titles: Vec<&str> = sections[0].items.iter().map(|i| i.title.as_str()).collect();
+        assert_eq!(titles.len(), 4, "the stranger is dropped");
+        assert!(!titles.contains(&"Stranger"));
+        assert_eq!(
+            featured.len(),
+            4,
+            "featured comes from the same filtered rows"
+        );
+    }
+
+    #[test]
+    fn a_shelf_trimmed_below_four_rows_is_dropped() {
+        let shelf = sources::yt::DiscoveryShelf {
+            title: "Trending".into(),
+            subtitle: String::new(),
+            layout: "list".into(),
+            more_browse_id: None,
+            more_params: None,
+            items: vec![
+                sources::yt::DiscoveryHomeItem {
+                    title: "Known".into(),
+                    subtitle: "EsDeeKid".into(),
+                    thumbnail_url: Some("https://img".into()),
+                    video_id: Some("v1".into()),
+                    browse_id: None,
+                    is_video: false,
+                },
+                sources::yt::DiscoveryHomeItem {
+                    title: "Other".into(),
+                    subtitle: "Stranger".into(),
+                    thumbnail_url: Some("https://img".into()),
+                    video_id: Some("v2".into()),
+                    browse_id: None,
+                    is_video: false,
+                },
+            ],
+        };
+        let mut taste = HashSet::new();
+        taste.insert("esdeekid".to_string());
+        let (_, sections) = catalogue_sections(
+            Some(DiscoveryHome {
+                shelves: vec![shelf],
+                continuation: None,
+            }),
+            None,
+            None,
+            &HashSet::new(),
+            &taste,
+        );
+        assert!(sections.is_empty(), "one matched row is not a shelf");
+    }
+
+    #[test]
+    fn an_empty_profile_keeps_the_catalogue_intact() {
+        let shelf = sources::yt::DiscoveryShelf {
+            title: "New Releases".into(),
+            subtitle: String::new(),
+            layout: "square".into(),
+            more_browse_id: None,
+            more_params: None,
+            items: (0..5)
+                .map(|i| sources::yt::DiscoveryHomeItem {
+                    title: format!("Album {i}"),
+                    subtitle: format!("Artist {i}"),
+                    thumbnail_url: Some("https://img".into()),
+                    video_id: None,
+                    browse_id: Some(format!("MPREb{i}")),
+                    is_video: false,
+                })
+                .collect(),
+        };
+        let (featured, sections) = catalogue_sections(
+            Some(DiscoveryHome {
+                shelves: vec![shelf],
+                continuation: None,
+            }),
+            None,
+            None,
+            &HashSet::new(),
+            &HashSet::new(),
+        );
+        assert_eq!(
+            sections.len(),
+            1,
+            "a new listener still gets a populated home"
+        );
+        assert_eq!(sections[0].items.len(), 5);
+        assert_eq!(featured.len(), 5);
+    }
+
+    #[test]
     fn liked_tracks_and_follows_raise_the_seed() {
         let now = 1_000_000;
         let profile = build_profile(
@@ -944,7 +1217,7 @@ mod tests {
             now,
         );
         assert_eq!(profile.artists[0].name, "B");
-        assert_eq!(profile.seed.as_deref(), Some("b"));
+        assert_eq!(profile.seeds.first().map(String::as_str), Some("b"));
     }
 
     #[test]
@@ -1029,6 +1302,7 @@ mod tests {
             None,
             None,
             &dismissed,
+            &HashSet::new(),
         );
         assert!(featured.is_empty());
         assert!(sections.is_empty());

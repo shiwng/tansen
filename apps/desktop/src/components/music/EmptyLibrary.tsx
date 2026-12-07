@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router';
 import { LogoMark } from '@/components/icons/LogoMark';
 
+
 /**
  * The local-library empty state: a centred mark, prominent heading, one line
  * of context and one compact action. "Browse Tansen" opens the Search page,

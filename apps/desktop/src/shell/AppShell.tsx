@@ -1,33 +1,42 @@
-import { Suspense, lazy, useRef } from 'react';
-import { Outlet } from 'react-router';
+import { Suspense, lazy, useEffect, useRef } from 'react';
+import { Outlet, useLocation } from 'react-router';
+import { SidebarInset, SidebarProvider } from 'glisse';
 import { PlayerBar } from './PlayerBar';
 import { Sidebar } from './Sidebar';
 import { Toolbar } from './Toolbar';
-import { useSmoothScroll } from './smoothScroll';
 
 /**
- * The desktop shell, as the upstream web player composes it: a scrolling page
- * under a fixed glass sidebar, the player pill floating over the page's foot,
- * the side panel (Up Next / lyrics) over the right edge, and the full-screen
- * player over everything but menus.
+ * The desktop shell, as the upstream web player composes it: a column of glass
+ * floating over a scrolling page, the player pill over the page's foot, the
+ * side panel (Up Next / lyrics) over the right edge, and the full-screen player
+ * over everything but menus. glisse's SidebarProvider owns the panel's width,
+ * its slide, and the phone's drawer.
  */
 const SidePanel = lazy(() => import('./SidePanel').then((m) => ({ default: m.SidePanel })));
 const FullScreenPlayer = lazy(() => import('./FullScreenPlayer').then((m) => ({ default: m.FullScreenPlayer })));
 const MobileTopBar = lazy(() => import('./MobileTopBar').then((m) => ({ default: m.MobileTopBar })));
 
 export function AppShell() {
-  const pageScroller = useRef<HTMLElement>(null);
-  useSmoothScroll(pageScroller);
+  const { pathname } = useLocation();
+  const pageRef = useRef<HTMLElement>(null);
+  // Each page starts at its top. The scroller outlives the route, so without
+  // this the next page opens at whatever offset the last one was left at and
+  // its first rows sit above the window's edge.
+  useEffect(() => {
+    const page = pageRef.current;
+    if (page) page.scrollTop = 0;
+  }, [pathname]);
   return (
-    <div className="grid h-full grid-rows-[minmax(0,1fr)_auto]">
-      <div className="relative min-h-0 overflow-hidden">
+    <SidebarProvider className="h-full [--lg-sidebar-width:var(--web-navigation-width)]" breakpoint={484} shortcut={false}>
         <Sidebar />
-        <div className="absolute inset-0 flex flex-col bg-page bg-clip-content pl-(--web-navigation-width) max-sm:bg-clip-border max-sm:pl-0">
+      {/* The page column keeps clear of the panel through the inset's own
+          border, which stays clear so the window's vibrancy shows there. */}
+      <SidebarInset className="min-h-0 overflow-hidden bg-page [background-clip:padding-box]">
           <MobileTopBar />
           {/* Music's toolbar: the centred search field and the scope control. */}
           <Toolbar />
           <main
-            ref={pageScroller}
+          ref={pageRef}
             id="scrollable-page"
             className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable]"
           >
@@ -35,13 +44,12 @@ export function AppShell() {
               <Outlet />
             </div>
           </main>
-        </div>
         <PlayerBar />
         <SidePanel />
-      </div>
+      </SidebarInset>
       <Suspense>
         <FullScreenPlayer />
       </Suspense>
-    </div>
+    </SidebarProvider>
   );
 }

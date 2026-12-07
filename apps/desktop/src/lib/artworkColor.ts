@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { artworkAtPixels } from './artwork';
 
+
 export interface ArtworkColor {
-  /** The background colour behind the page ("joe colour", report §3). */
+  /** The background colour behind the page ("joe colour"). */
   background: string;
   /** Whether text on it should be light (a dark colour) or dark. */
   dark: boolean;

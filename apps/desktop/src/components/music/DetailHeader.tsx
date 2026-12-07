@@ -1,3 +1,4 @@
+import { Button } from 'glisse';
 import { Shuffle } from 'lucide-react';
 import { useState } from 'react';
 import { PrefetchLink } from '@/components/PrefetchLink';
@@ -16,15 +17,13 @@ interface DetailHeaderProps {
   extra?: React.ReactNode;
 }
 
-/** Shuffle (circle) · Play (pill), report §14; also the Spotify playlist's Import button. */
+/** Shuffle (round) and Play (filled), the same pair Music draws, from glisse. */
 export const detailButton = {
-  pill: 'inline-flex h-9 min-w-[150px] items-center justify-center gap-1.5 rounded-[24px] bg-pill-bg px-3 type-title-3-emphasized text-pill disabled:opacity-40 enabled:hover:opacity-90',
-  circle:
-    'grid size-9 place-items-center rounded-full border-[0.75px] border-quaternary bg-quinary text-primary disabled:opacity-40 enabled:hover:bg-quaternary',
+  pill: 'min-w-[150px] type-title-3-emphasized',
 };
 
 /**
- * Album and playlist header (report §3, §14): artwork with its glow, title,
+ * Album and playlist header: artwork with its glow, title,
  * artist, metadata, a three-line description, then Shuffle · Play.
  */
 export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra }: DetailHeaderProps) {
@@ -80,13 +79,23 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra }: Detail
         </div>
       )}
       <div className="mt-3.5 flex items-center gap-3.5 self-end [grid-area:actions]">
-        <button className={detailButton.circle} aria-label="Shuffle" onClick={onShuffle} disabled={!canPlay}>
-          <Shuffle size={18} strokeWidth={2.2} />
-        </button>
-        <button className={detailButton.pill} onClick={onPlay} disabled={!canPlay}>
-          <PlayIcon size={18} />
-          <span>Play</span>
-        </button>
+        <Button
+          size="md"
+          aria-label="Shuffle"
+          icon={<Shuffle size={16} strokeWidth={2.2} />}
+          onClick={onShuffle}
+          disabled={!canPlay}
+        />
+        <Button
+          size="md"
+          variant="filled"
+          className={detailButton.pill}
+          icon={<PlayIcon size={16} />}
+          onClick={onPlay}
+          disabled={!canPlay}
+        >
+          Play
+        </Button>
         {extra}
       </div>
     </div>

@@ -54,24 +54,6 @@ impl RadioStation {
         !self.url.is_empty() && !self.url.contains(".m3u8") && station_url_allowed(&self.url)
     }
 
-    /// What the player shows under the station name: country and the first
-    /// tags, never a fabricated "now playing" song.
-    pub fn detail(&self) -> String {
-        let mut parts: Vec<&str> = Vec::new();
-        if !self.country.is_empty() {
-            parts.push(&self.country);
-        }
-        for tag in self
-            .tags
-            .split(',')
-            .map(str::trim)
-            .filter(|t| !t.is_empty())
-            .take(3)
-        {
-            parts.push(tag);
-        }
-        parts.join(" • ")
-    }
 }
 
 /// Public http(s) host only: a directory row must not probe the LAN.
@@ -559,7 +541,6 @@ mod tests {
         assert_eq!(station.url, "http://new.example/b");
         assert_eq!(station.country_code, "IN");
         assert_eq!(station.codec, "MP3");
-        assert_eq!(station.detail(), "India • jazz • lounge");
         assert!(station.playable());
 
         let hls: RawStation = serde_json::from_value(serde_json::json!({

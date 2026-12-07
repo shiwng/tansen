@@ -18,7 +18,7 @@
 @custom-variant hover (&:hover);
 
 @theme {
-  /* The design is measured in px (web/docs/apple-music-dom.md): p-4 is 16px at any root font size. */
+  /* The design is measured in px: p-4 is 16px at any root font size. */
   --spacing: 4px;
 
   /* CSS's own keywords, as the design was written, not Tailwind's curves. */
@@ -229,17 +229,14 @@
 }
 
 /*
- * Glass (report §1): the sidebar, the side panel and the phone's top bar.
+ * Glass: the sidebar, the side panel and the phone's top bar.
  *
- * Liquid Glass material — evaluated dashersw/liquid-glass-js (MIT, 2025).
- * That library renders every surface into its own WebGL2 canvas and samples
- * the page with html2canvas each frame. Tansen's artwork arrives through the
- * custom art:// protocol and remote CDN fetches, which taint that sampling
- * canvas; three more GPU contexts for the player, search field and back
- * control would also be disproportionate. The shared CSS material below is
- * the lightweight equivalent: real backdrop blur + saturation (the refraction
- * stand-in), a tinted fill, and the specular top edge with a 0.5px inner rim.
- * Every floating surface uses this one implementation.
+ * The real liquid glass is src/glass: one WebGL2 lens per surface refracts a
+ * snapshot of the page behind it (bilalgursen/liquid-glass, MIT, see NOTICE).
+ * These classes are what the surface wears before its first glass frame and
+ * on any engine without WebGL2: backdrop blur + saturation, a tinted fill, and
+ * the specular top edge with a 0.5px inner rim. They also stay the whole
+ * material where a snapshot cannot go (see the notes further down).
  */
 @utility glass-material {
   background-color: var(--glassMaterialBackground);
@@ -249,45 +246,6 @@
 /* The settings switch (glisse) fills with the app accent, not iOS green. */
 .settings-switch {
   --lg-on: var(--keyColor);
-}
-
-/*
- * The toolbar's two glass surfaces (search field and scope control) use
- * glisse's Liquid Glass: it draws the lit rim and applies the frost from the
- * same material tokens as the player pill. WKWebView does not apply SVG
- * filters to a live backdrop, so glisse skips that Chromium-only refraction
- * and keeps this frost + rim, which WebKit renders natively. No focus ring is
- * painted at rest; an actively focused field gets the same subtle lift plus a
- * restrained key-colour halo.
- */
-.header-glass {
-  --lg-glass: var(--pillMaterialBackground);
-  --lg-glass-active: var(--headerGlassActiveBackground);
-  --lg-edge: var(--headerGlassEdge);
-  --lg-rim-shine: var(--headerGlassRimShine);
-  --lg-blur: 16px;
-  --lg-filter: saturate(180%);
-  background-color: var(--pillMaterialBackground);
-  box-shadow: 0 1px 3px var(--glassMaterialShadowColor);
-}
-
-.header-glass[data-rim] {
-  box-shadow: 0 1px 3px var(--glassMaterialShadowColor);
-}
-
-.header-glass:has(:focus-visible) {
-  background-color: var(--headerGlassActiveBackground);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--keyColor) 24%, transparent),
-    0 0 0 4px color-mix(in srgb, var(--keyColor) 9%, transparent),
-    0 1px 3px var(--glassMaterialShadowColor);
-}
-
-.header-glass[data-rim]:has(:focus-visible) {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--keyColor) 24%, transparent),
-    0 0 0 4px color-mix(in srgb, var(--keyColor) 9%, transparent),
-    0 1px 3px var(--glassMaterialShadowColor);
 }
 
 /*
@@ -353,6 +311,55 @@
 }
 
 /*
+ * Once the lens has drawn (data-glass-ready), it owns the fill, the rim and the
+ * shadow, so the CSS material's own layers go: glass-pill's::before fill and
+ *::after rim, glass-edge's rim. glisse's search field brings a glass body
+ * too: only its icon, text and clear button are left, and before the first
+ * frame its glass is the fallback.
+ */
+[data-glass-host][data-glass-ready].lg-input {
+  background-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+
+/*
+ * glisse's sidebar parts, in the app's own words: the accent for the glyphs,
+ * the sidebar's selection fill for the open row, and no material of its own so
+ * the window's vibrancy stays the sidebar's body (as Music on macOS has it).
+ */.lg-sidebar {
+  --lg-sidebar-icon: var(--keyColor);
+  --lg-sidebar-selection: var(--navSidebarSelectedState);
+  --lg-sidebar-inset: 10px;
+}
+
+/* Music's sidebar rows are a shade taller than the kit's, with larger glyphs. */.lg-sidebar-menu-button {
+  min-height: 32px;
+  font-size: 13px;
+}.lg-sidebar-menu-button > svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Wrapped icons sit in a fixed 18px box of their own. */.lg-sidebar-menu-button > span > svg {
+  width: 22px;
+  height: 22px;
+}.lg-sidebar-panel.lg-glass {
+  background-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-glass-host][data-glass-ready].glass-pill::before,
+[data-glass-host][data-glass-ready].glass-pill::after,
+[data-glass-host][data-glass-ready].glass-edge::after {
+  content: none;
+}
+
+/*
  * The same glass over artwork (the category hero's back control). Only the
  * local tint tokens change so the white chevron stays legible on any cover;
  * blur, sheen and rim are the shared material above.
@@ -369,7 +376,7 @@
   --pillMaterialBackground: rgb(18 18 20 / 0.5);
 }
 
-/* Artwork's 0.5px inner stroke (report §1, "Inner stroke"), Apple's "has-borders". */
+/* Artwork's 0.5px inner stroke, Apple's "has-borders". */
 @utility artwork-stroke {
   &::after {
     content: '';

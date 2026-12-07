@@ -323,8 +323,8 @@ pub(crate) fn parse_spotify_embed_page(html: &str) -> Result<SpotifyEmbedPage, S
     })
 }
 
-/// The embed rows alone, without the graph top-up (what tests and the
-/// fallback path see).
+/// The embed rows alone, without the graph top-up: what the tests read.
+#[cfg(test)]
 pub(crate) fn parse_spotify_embed(html: &str) -> Result<SpotifyImportPlaylist, String> {
     let page = parse_spotify_embed_page(html)?;
     Ok(SpotifyImportPlaylist {

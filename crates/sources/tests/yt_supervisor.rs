@@ -55,3 +55,23 @@ fn kill9(pid: u32) {
         .expect("kill runs");
     assert!(status.success(), "kill -9 {pid} failed");
 }
+
+/// A bundled runtime that exits immediately (a truncated copy, a signature
+/// the kernel refuses) must not disable the catalogue: the next candidate,
+/// `$JAVA_HOME`, has to be tried.
+#[tokio::test(flavor = "current_thread")]
+#[ignore = "needs the built sidecar jar + local Java"]
+async fn broken_primary_java_falls_back_to_a_working_jvm() {
+    use std::os::unix::fs::PermissionsExt;
+    let broken = std::env::temp_dir().join("tansen-broken-java");
+    std::fs::write(&broken, "#!/bin/sh\nexit 0\n").expect("write stub java");
+    std::fs::set_permissions(&broken, std::fs::Permissions::from_mode(0o755)).expect("chmod stub");
+    let source = YtMusicSource::launch(None, Some(broken.to_string_lossy().into_owned()))
+        .expect("sidecar launches through the fallback JVM");
+    assert!(source.pid().is_some(), "a live JVM");
+    assert!(source.version().is_some());
+    match source.health().await {
+        Ok(sources::SourceHealth::Ok { .. }) => {}
+        other => panic!("health after fallback: {other:?}"),
+    }
+}

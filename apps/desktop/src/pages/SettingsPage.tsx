@@ -4,6 +4,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getVersion } from '@tauri-apps/api/app';
 import { open } from '@tauri-apps/plugin-dialog';
+import { Button, Combobox, SegmentedControl } from 'glisse';
 import { Switch } from '@/components/Switch';
 import { Link } from 'react-router';
 import { AppError } from '@/shell/AppError';
@@ -72,28 +73,32 @@ function AudioSection() {
       <h2 className="mb-3 type-title-2-emphasized">{t('settings.audio')}</h2>
       <div className="flex flex-col gap-2">
         <Row label={t('audio.streamingQuality')} hint={t('audio.streamingQualityHint')}>
-          <select
-            className={player_settings_button}
+          <Combobox
+            aria-label={t('audio.streamingQuality')}
+            size="sm"
+            style={comboStyle}
             value={quality ?? 'high'}
-            onChange={(e) => {
-              const v = e.currentTarget.value;
+            items={[
+              { value: 'low', label: 'Low (64 kbps cap)' },
+              { value: 'medium', label: 'Medium (128 kbps cap)' },
+              { value: 'high', label: 'High' },
+              { value: 'lossless', label: 'Lossless' },
+            ]}
+            onValueChange={(v) => {
+              if (!v) return;
               setQuality(v);
               void invoke('quality_set', { quality: v }).catch(() => setQuality('high'));
             }}
-          >
-            <option value="low">Low (64 kbps cap)</option>
-            <option value="medium">Medium (128 kbps cap)</option>
-            <option value="high">High</option>
-            <option value="lossless">Lossless</option>
-          </select>
+          />
         </Row>
         <Row label={t('audio.downloads')} hint={t('audio.downloadsHint')}>
-          <button
-            className={player_settings_button}
+          <Button
+            size="sm"
+            icon={<span aria-hidden>↓</span>}
             onClick={() => document.getElementById('downloads')?.scrollIntoView({ behavior: 'smooth' })}
           >
-            {t('settings.downloads')} →
-          </button>
+            {t('settings.downloads')}
+          </Button>
         </Row>
         <Row label={t('audio.atmos')} hint={t('audio.atmosHint')}>
           <span className="type-callout text-secondary">
@@ -107,15 +112,20 @@ function AudioSection() {
           label={t('audio.outputPrecision')}
           hint={t('audio.outputPrecisionHint')}
         >
-          <select
-            className={player_settings_button}
-            value={s?.outputBits ?? 32}
+          <Combobox
+            aria-label={t('audio.outputPrecision')}
+            size="sm"
+            style={comboStyle}
+            value={String(s?.outputBits ?? 32)}
             disabled={!s || audio.loading}
-            onChange={(e) => patch(audio.set, { outputBits: Number(e.currentTarget.value) })}
-          >
-            <option value={16} disabled={!supports16}>{t('audio.output16')}</option>
-            <option value={32} disabled={!supports32}>{t('audio.output32')}</option>
-          </select>
+            items={[
+              { value: '16', label: t('audio.output16'), disabled: !supports16 },
+              { value: '32', label: t('audio.output32'), disabled: !supports32 },
+            ]}
+            onValueChange={(v) => {
+              if (v) patch(audio.set, { outputBits: Number(v) });
+            }}
+          />
         </Row>
         <Row label={t('audio.negotiated')} hint={s?.deviceName ?? undefined}>
           <span className="type-callout text-secondary">
@@ -144,9 +154,9 @@ function PlaybackSection() {
       <h2 className="mb-3 type-title-2-emphasized">{t('settings.playback')}</h2>
       <div className="flex flex-col gap-2">
         <Row label={t('playback.repeat')} hint={t('playback.repeatHint')}>
-          <button className={player_settings_button} onClick={player.cycleRepeat}>
+          <Button size="sm" onClick={player.cycleRepeat}>
             <span className="capitalize">{player.repeat}</span>
-          </button>
+          </Button>
         </Row>
         <Row label={t('playback.shuffle')} hint={t('playback.shuffleHint')}>
           <Switch label={t('playback.shuffle')} checked={player.shuffle} onChange={player.toggleShuffle} />
@@ -160,32 +170,38 @@ function PlaybackSection() {
           />
         </Row>
         <Row label={t('playback.crossfade')} hint={t('playback.crossfadeHint')}>
-          <select
-            className={player_settings_button}
-            value={s?.crossfadeMs ?? 0}
-            onChange={(e) => patch(audio.set, { crossfadeMs: Number(e.currentTarget.value) })}
-          >
-            <option value={0}>{t('playback.crossfadeOff')}</option>
-            <option value={3000}>3 s</option>
-            <option value={6000}>6 s</option>
-            <option value={9000}>9 s</option>
-            <option value={12000}>12 s</option>
-          </select>
+          <Combobox
+            aria-label={t('playback.crossfade')}
+            size="sm"
+            style={comboStyle}
+            value={String(s?.crossfadeMs ?? 0)}
+            items={[
+              { value: '0', label: t('playback.crossfadeOff') },
+              { value: '3000', label: '3 s' },
+              { value: '6000', label: '6 s' },
+              { value: '9000', label: '9 s' },
+              { value: '12000', label: '12 s' },
+            ]}
+            onValueChange={(v) => {
+              if (v) patch(audio.set, { crossfadeMs: Number(v) });
+            }}
+          />
         </Row>
         {s && s.crossfadeMs > 0 && (
           <Row label={t('playback.crossfadeCurve')} hint={t('playback.crossfadeCurveHint')}>
-            <select
-              className={player_settings_button}
+            <Combobox
+              aria-label={t('playback.crossfadeCurve')}
+              size="sm"
+              style={comboStyle}
               value={s.crossfadeCurve ?? 'linear'}
-              onChange={(e) =>
-                patch(audio.set, {
-                  crossfadeCurve: e.currentTarget.value as 'linear' | 'equal-power',
-                })
-              }
-            >
-              <option value="linear">{t('playback.curveLinear')}</option>
-              <option value="equal-power">{t('playback.curveEqualPower')}</option>
-            </select>
+              items={[
+                { value: 'linear', label: t('playback.curveLinear') },
+                { value: 'equal-power', label: t('playback.curveEqualPower') },
+              ]}
+              onValueChange={(v) => {
+                if (v) patch(audio.set, { crossfadeCurve: v as 'linear' | 'equal-power' });
+              }}
+            />
           </Row>
         )}
         <Row label={t('playback.loudness')} hint={t('playback.loudnessHint')}>
@@ -205,28 +221,38 @@ function PlaybackSection() {
         {s?.skipSilence && (
           <>
             <Row label={t('playback.skipThreshold')} hint="-60 dBFS is very quiet; -30 dBFS skips quiet passages">
-              <select
-                className={player_settings_button}
-                value={s.skipThresholdDb}
-                onChange={(e) => patch(audio.set, { skipThresholdDb: Number(e.currentTarget.value) })}
-              >
-                <option value={-60}>-60 dBFS</option>
-                <option value={-50}>-50 dBFS</option>
-                <option value={-40}>-40 dBFS</option>
-                <option value={-30}>-30 dBFS</option>
-              </select>
+              <Combobox
+                aria-label={t('playback.skipThreshold')}
+                size="sm"
+                style={comboStyle}
+                value={String(s.skipThresholdDb)}
+                items={[
+                  { value: '-60', label: '-60 dBFS' },
+                  { value: '-50', label: '-50 dBFS' },
+                  { value: '-40', label: '-40 dBFS' },
+                  { value: '-30', label: '-30 dBFS' },
+                ]}
+                onValueChange={(v) => {
+                  if (v) patch(audio.set, { skipThresholdDb: Number(v) });
+                }}
+              />
             </Row>
             <Row label={t('playback.skipMin')} hint="Longer minimums avoid skipping quiet musical passages">
-              <select
-                className={player_settings_button}
-                value={s.skipMinMs}
-                onChange={(e) => patch(audio.set, { skipMinMs: Number(e.currentTarget.value) })}
-              >
-                <option value={1000}>1 s</option>
-                <option value={2000}>2 s</option>
-                <option value={3000}>3 s</option>
-                <option value={5000}>5 s</option>
-              </select>
+              <Combobox
+                aria-label={t('playback.skipMin')}
+                size="sm"
+                style={comboStyle}
+                value={String(s.skipMinMs)}
+                items={[
+                  { value: '1000', label: '1 s' },
+                  { value: '2000', label: '2 s' },
+                  { value: '3000', label: '3 s' },
+                  { value: '5000', label: '5 s' },
+                ]}
+                onValueChange={(v) => {
+                  if (v) patch(audio.set, { skipMinMs: Number(v) });
+                }}
+              />
             </Row>
           </>
         )}
@@ -311,31 +337,26 @@ function EqualizerSection() {
         </Row>
         <Row label={t('playback.eqPreset')}>
           <div className="flex items-center gap-2">
-            <select
-              className={player_settings_button}
-              value={preset ?? ''}
+            <Combobox
+              aria-label={t('playback.eqPreset')}
+              size="sm"
+              style={comboStyle}
+              value={preset}
               disabled={!s?.eqEnabled}
-              onChange={(e) => {
-                const value = e.currentTarget.value;
+              empty="Custom"
+              items={EQ_PRESETS.map((name) => ({
+                value: name,
+                label: name.split('-').map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' '),
+              }))}
+              onValueChange={(value) => {
                 if (!value) return;
                 setPreset(value);
                 audio.set({ eqPreset: value });
               }}
-            >
-              {preset === null && <option value="" disabled>Custom</option>}
-              {EQ_PRESETS.map((name) => (
-                <option key={name} value={name}>
-                  {name.split('-').map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' ')}
-                </option>
-              ))}
-            </select>
-            <button
-              className="type-callout-emphasized text-key disabled:opacity-50"
-              disabled={!s?.eqEnabled}
-              onClick={reset}
-            >
+            />
+            <Button size="sm" tint="var(--keyColor)" disabled={!s?.eqEnabled} onClick={reset}>
               {t('playback.eqReset')}
-            </button>
+            </Button>
           </div>
         </Row>
         <div
@@ -477,8 +498,8 @@ function DownloadsSection() {
       <h2 className="mb-3 type-title-2-emphasized">{t('settings.downloads')}</h2>
       <div className="flex flex-col gap-2">
         <Row label={t('downloads.chooseFolder')} hint={data?.destination ?? undefined}>
-          <button
-            className={player_settings_button}
+          <Button
+            size="sm"
             onClick={async () => {
               const sel = await open({ directory: true, multiple: false, title: t('downloads.chooseFolder') });
               if (typeof sel === 'string') {
@@ -487,7 +508,7 @@ function DownloadsSection() {
             }}
           >
             {t('downloads.chooseAction')}
-          </button>
+          </Button>
         </Row>
         <Row
           label={t('downloads.storage')}
@@ -578,12 +599,9 @@ function DownloadsSection() {
         ))}
         {rows.some((r) => r.status === 'complete' || r.status === 'failed' || r.status === 'cancelled') && (
           <div className="flex justify-end">
-            <button
-              className="type-callout-emphasized text-secondary hover:text-primary"
-              onClick={() => run(invoke('downloads_clear_completed'))}
-            >
+            <Button size="sm" onClick={() => run(invoke('downloads_clear_completed'))}>
               {t('downloads.clearCompleted')}
-            </button>
+            </Button>
           </div>
         )}
         {error && <ErrorLine error={error} />}
@@ -629,12 +647,9 @@ function Action({
   destructive?: boolean;
 }) {
   return (
-    <button
-      className={`type-callout-emphasized ${destructive ? 'text-key' : 'text-secondary hover:text-primary'}`}
-      onClick={onClick}
-    >
+    <Button size="sm" destructive={destructive} onClick={onClick}>
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -663,22 +678,17 @@ function AppearanceSection() {
       <h2 className="mb-3 type-title-2-emphasized">{t('settings.appearance')}</h2>
       <div className="flex flex-col gap-2">
         <Row label="Theme" hint="Follows the system, or pins light or dark">
-          <div className="flex flex-none rounded-pill bg-segmented p-[3px]" role="radiogroup" aria-label="Theme">
-            {(['system', 'light', 'dark'] as const).map((theme) => (
-              <button
-                key={theme}
-                type="button"
-                role="radio"
-                aria-checked={appearance.theme === theme}
-                onClick={() => appearance.setTheme(theme)}
-                className={`h-[24px] rounded-pill px-3 type-callout-emphasized capitalize transition-colors ${
-                  appearance.theme === theme ? 'bg-segmented-selected text-primary' : 'text-secondary hover:text-primary'
-                }`}
-              >
-                {theme}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            aria-label="Theme"
+            size="sm"
+            value={appearance.theme}
+            items={[
+              { value: 'system', label: 'System' },
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
+            ]}
+            onValueChange={(value) => appearance.setTheme(value as 'system' | 'light' | 'dark')}
+          />
         </Row>
         <Row label="Liquid Glass" hint="The frosted toolbar, panel and pill materials — off means solid surfaces">
           <Switch label="Liquid Glass" checked={appearance.glass} onChange={appearance.setGlass} />
@@ -710,18 +720,19 @@ function LanguageSection() {
       <h2 className="mb-3 type-title-2-emphasized">{t('settings.language')}</h2>
       <div className="flex flex-col gap-2">
         <Row label={t('language.appLanguage')} hint={t('language.appLanguageHint')}>
-          <select
-            className={player_settings_button}
-            value={locale}
-            onChange={(e) => setLocale(e.currentTarget.value as typeof locale)}
+          <Combobox
             aria-label={t('language.appLanguage')}
-          >
-            {LOCALES.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.native} — {l.name}
-              </option>
-            ))}
-          </select>
+            size="sm"
+            style={comboStyle}
+            value={locale}
+            items={LOCALES.map((l) => ({
+              value: l.id,
+              label: l.native === l.name ? l.native : `${l.native} (${l.name})`,
+            }))}
+            onValueChange={(value) => {
+              if (value) setLocale(value as typeof locale);
+            }}
+          />
         </Row>
       </div>
     </section>
@@ -751,8 +762,8 @@ function LibrarySection() {
           label="Add folder"
           hint="Indexes a folder into the library — the same import as the Library page"
         >
-          <button
-            className={player_settings_button}
+          <Button
+            size="sm"
             onClick={async () => {
               const sel = await open({ directory: true, multiple: false, title: 'Choose a music folder' });
               if (typeof sel === 'string') {
@@ -763,7 +774,7 @@ function LibrarySection() {
             }}
           >
             Choose…
-          </button>
+          </Button>
         </Row>
         <Row label="Watch folders" hint="Re-index automatically when files change on disk">
           <Switch
@@ -778,12 +789,12 @@ function LibrarySection() {
         {folders.data?.map((f) => (
           <div key={f.id} className="flex items-center gap-3 rounded-[10px] bg-quinary px-3 py-2">
             <span className="min-w-0 flex-1 truncate type-callout">{f.path}</span>
-            <button
-              className="type-callout-emphasized text-key"
+            <Button
+              size="sm"
               onClick={() => void invoke('folder_remove', { id: f.id }).then(() => invoke('scan_start'))}
             >
-              Remove & rescan
-            </button>
+              Remove &amp; rescan
+            </Button>
           </div>
         ))}
       </div>
@@ -881,9 +892,9 @@ function SourcesSection() {
                 first), so cross-kind moves are invisible — disable at the
                 kind boundaries instead of pretending. */}
             {i > 0 && all[i - 1].kind === kind && (
-              <button
+              <Button
+                size="sm"
                 aria-label={`Move ${name} up`}
-                className="type-callout-emphasized text-secondary hover:text-primary"
                 onClick={() => {
                   const ids = all.map((s) => s.config_id);
                   [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]];
@@ -891,12 +902,12 @@ function SourcesSection() {
                 }}
               >
                 ↑
-              </button>
+              </Button>
             )}
             {i < all.length - 1 && all[i + 1].kind === kind && (
-              <button
+              <Button
+                size="sm"
                 aria-label={`Move ${name} down`}
-                className="type-callout-emphasized text-secondary hover:text-primary"
                 onClick={() => {
                   const ids = all.map((s) => s.config_id);
                   [ids[i], ids[i + 1]] = [ids[i + 1], ids[i]];
@@ -904,20 +915,21 @@ function SourcesSection() {
                 }}
               >
                 ↓
-              </button>
+              </Button>
             )}
-            <button
-              className="type-callout-emphasized text-secondary hover:text-primary"
+            <Button
+              size="sm"
               onClick={() => void invoke('source_set_enabled', { configId: config_id, enabled: !enabled }).then(() => client.invalidateQueries({ queryKey: ['sources'] }))}
             >
               {enabled ? 'Disable' : 'Enable'}
-            </button>
-            <button
-              className="type-callout-emphasized text-key"
+            </Button>
+            <Button
+              size="sm"
+              destructive
               onClick={() => void invoke('source_remove', { configId: config_id }).then(() => client.invalidateQueries({ queryKey: ['sources'] }))}
             >
               Remove
-            </button>
+            </Button>
           </div>
           );
         })}
@@ -938,9 +950,9 @@ function SourcesSection() {
             className="min-w-0 flex-1 rounded-[10px] border-0 bg-quinary px-3 py-2 type-body text-primary outline-none"
             aria-label="Addon server URL"
           />
-          <button type="submit" disabled={add.isPending || !url.trim()} className="rounded-pill bg-key px-4 py-2 type-callout-emphasized text-white disabled:opacity-50">
+          <Button type="submit" variant="filled" size="sm" loading={add.isPending} disabled={!url.trim()}>
             {add.isPending ? 'Checking…' : 'Add source'}
-          </button>
+          </Button>
         </form>
         {error && <p className="type-callout text-key">{error}</p>}
         {/* Subsonic / OpenSubsonic server. No bundled server list — the
@@ -985,13 +997,15 @@ function SourcesSection() {
             Allow http (LAN / localhost servers only)
           </label>
           <div className="flex items-center gap-2">
-            <button
+            <Button
               type="submit"
-              disabled={addSubsonic.isPending || !subUrl.trim() || !subUser.trim() || !subPass}
-              className="rounded-pill bg-key px-4 py-2 type-callout-emphasized text-white disabled:opacity-50"
+              variant="filled"
+              size="sm"
+              loading={addSubsonic.isPending}
+              disabled={!subUrl.trim() || !subUser.trim() || !subPass}
             >
               {addSubsonic.isPending ? 'Adding…' : 'Add Subsonic server'}
-            </button>
+            </Button>
             <span className="type-callout text-secondary">Password is stored in the macOS Keychain.</span>
           </div>
         </form>
@@ -1126,23 +1140,19 @@ function SpotifyImportSection() {
           className="min-w-0 flex-1 rounded-[10px] border-0 bg-quinary px-3 py-2 type-body text-primary outline-none"
           aria-label="Spotify playlist URL"
         />
-        <button
-          type="submit"
-          disabled={busy || !url.trim()}
-          className="rounded-pill bg-key px-4 py-2 type-callout-emphasized text-white disabled:opacity-50"
-        >
+        <Button type="submit" variant="filled" size="sm" loading={busy} disabled={!url.trim()}>
           {busy ? 'Importing…' : 'Import'}
-        </button>
+        </Button>
         {busy && (
-          <button
+          <Button
             type="button"
-            className="rounded-pill bg-quinary px-4 py-2 type-callout-emphasized text-primary hover:bg-quaternary"
+            size="sm"
             onClick={() => {
               cancelRef.current = true;
             }}
           >
             Cancel
-          </button>
+          </Button>
         )}
       </form>
       {status && <p className="type-callout text-secondary">{status}</p>}
@@ -1159,7 +1169,7 @@ function SpotifyImportSection() {
   );
 }
 
-/** Requirement: app name and the real version, nothing else. */
+/** Name, version and the one line that says what the app is. */
 function AboutSection() {
   const t = useT();
   const [version, setVersion] = useState('');
@@ -1172,32 +1182,27 @@ function AboutSection() {
       <div className="rounded-[10px] bg-quinary px-3 py-2.5">
         <div className="flex items-baseline gap-3">
           <span className="type-body">Tansen</span>
-          <span className="type-callout text-secondary">{version || '…'}</span>
+          <span className="type-callout tabular-nums text-secondary">{version || '…'}</span>
         </div>
         <p className="mt-1.5 type-callout-emphasized">
-          The first Apple Music-style local music player built in Rust.
-        </p>
-        <p className="mt-1 type-callout text-secondary">
-          Local-first — your library stays on disk and a native Rust audio
-          engine plays it. No telemetry, no account, no backend. Not
-          affiliated with Apple.
+          The first Apple Music-style local player built in Rust.
         </p>
       </div>
     </section>
   );
 }
 
-const player_settings_button =
-  'rounded-[10px] border-0 bg-quinary px-3.5 py-2 type-callout-emphasized text-primary outline-none';
+/** Every settings combo box is the same width, so the column reads as one. */
+const comboStyle = { width: 232 } as const;
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 rounded-[10px] bg-quinary px-3 py-2.5">
-      <div>
+      <div className="min-w-0 flex-1">
         <div className="type-body">{label}</div>
         {hint && <div className="type-callout text-secondary">{hint}</div>}
       </div>
-      {children}
+      <div className="flex flex-none items-center gap-2">{children}</div>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { usePlayer } from '@/state/player';
 import { nextVolumeFromWheel } from './wheelVolume';
 
 /**
- * Apple's volume control (report §1): the speaker mutes, and hovering it
+ * Apple's volume control: the speaker mutes, and hovering it
  * slides the level in where the actions beside it were. Those actions fade
  * out while it's open, which is what [fadeForVolume] is for; both the player
  * pill and the full-screen player hold it in a `group/actions` row that

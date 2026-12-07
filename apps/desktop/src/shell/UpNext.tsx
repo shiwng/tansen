@@ -100,7 +100,7 @@ function Row({
   );
 }
 
-/** Apple's Up Next (report §7), over the three-tier queue: what's next, then AutoPlay's section. */
+/** Apple's Up Next, over the three-tier queue: what's next, then AutoPlay's section. */
 export function UpNext() {
   const queue = usePlayer((s) => s.queue);
   const index = usePlayer((s) => s.index);

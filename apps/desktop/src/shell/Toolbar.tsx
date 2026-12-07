@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Glass } from 'glisse';
 import { useQuery } from '@tanstack/react-query';
 import { invoke } from '@tauri-apps/api/core';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { ChevronRight, ListFilter } from 'lucide-react';
+import { AppGlass } from '@/glass/AppGlass';
 import { SearchField } from '@/components/music/SearchField';
 import { Menu, MenuItem, MenuSeparator } from '@/components/Menu';
 import { matchRoute } from '@/pageRegistry';
@@ -55,24 +55,89 @@ export function Toolbar() {
   const selected = scopes.some((scope) => scope.value === scopeParam) ? scopeParam : '';
   const placeholder = scopes.find((scope) => scope.value === selected)?.label ?? 'Search';
 
-  // Sliding selection indicator: geometry is written straight to the DOM node
-  // in the layout effect — no React state round-trip, which delayed the
-  // transition start under the navigate()+refetch render load and made the
-  // movement snap. The selection stays owned by the URL; this only mirrors it.
-  const buttonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const indicatorRef = useRef<HTMLDivElement>(null);
+  // The scope control: each segment is as wide as its label (iOS laid out by
+  // label), the thumb slides to the open one and, held, follows the pointer.
+  // The selection stays owned by the URL; this only mirrors it.
+  const scopeTrack = useRef<HTMLDivElement>(null);
+  const scopeThumb = useRef<HTMLDivElement>(null);
+  const scopeButtons = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const drag = useRef<{ id: number; from: number; moved: boolean } | null>(null);
+  const dragged = useRef(false);
   useLayoutEffect(() => {
-    const el = selected ? buttonRefs.current.get(selected) : undefined;
-    const ind = indicatorRef.current;
-    if (!ind) return;
-    if (!el) {
-      ind.style.opacity = '0';
-      return;
-    }
-    ind.style.opacity = '1';
-    ind.style.transform = `translateX(${el.offsetLeft}px)`;
-    ind.style.width = `${el.offsetWidth}px`;
+    const thumb = scopeThumb.current;
+    const button = selected ? scopeButtons.current.get(selected) : undefined;
+    if (!thumb) return;
+    thumb.style.transition = '';
+    thumb.style.opacity = button ? '1' : '0';
+    if (!button) return;
+    thumb.style.width = `${button.offsetWidth}px`;
+    thumb.style.transform = `translateX(${button.offsetLeft}px)`;
   }, [selected, scopes.length, sources.data]);
+
+  // Pressing anywhere on the control drags the thumb; letting go picks the
+  // segment it is over. A plain click is still the button's own.
+  const onTrackDown = (e: React.PointerEvent) => {
+    if (e.button !== 0 || drag.current) return;
+    drag.current = { id: e.pointerId, from: e.clientX, moved: false };
+    dragged.current = false;
+  };
+  const onTrackMove = (e: React.PointerEvent) => {
+    const held = drag.current;
+    const thumb = scopeThumb.current;
+    const track = scopeTrack.current;
+    if (!held || held.id !== e.pointerId || !thumb || !track) return;
+    const values = scopes.map((scope) => scope.value);
+    const first = scopeButtons.current.get(values[0]);
+    const last = scopeButtons.current.get(values[values.length - 1]);
+    if (!first || !last) return;
+    if (!held.moved && Math.abs(e.clientX - held.from) < 3) return;
+    held.moved = true;
+    dragged.current = true;
+    track.dataset.dragging = '';
+    const width = thumb.offsetWidth;
+    const min = first.offsetLeft;
+    const max = last.offsetLeft + last.offsetWidth - width;
+    const at = e.clientX - track.getBoundingClientRect().left - width / 2;
+    thumb.style.transition = 'none';
+    thumb.style.opacity = '1';
+    thumb.style.transform = `translateX(${Math.min(max, Math.max(min, at))}px)`;
+    // Keeps the drag alive past the control's edges. A pointer the engine no
+    // longer tracks (a cancelled touch) cannot be captured, which is fine.
+    try {
+      track.setPointerCapture(e.pointerId);
+    } catch {
+      /* the pointer is already gone */
+    }
+  };
+  const onTrackUp = (e: React.PointerEvent) => {
+    const held = drag.current;
+    const track = scopeTrack.current;
+    if (!held || held.id !== e.pointerId) return;
+    drag.current = null;
+    if (track) {
+      delete track.dataset.dragging;
+      if (track.hasPointerCapture(e.pointerId)) track.releasePointerCapture(e.pointerId);
+    }
+    if (!held.moved) return;
+    // The segment whose middle is nearest where the pointer let go.
+    let pick = scopes[0]?.value;
+    let nearest = Number.POSITIVE_INFINITY;
+    for (const scope of scopes) {
+      const button = scopeButtons.current.get(scope.value);
+      if (!button) continue;
+      const box = button.getBoundingClientRect();
+      const away = Math.abs(box.left + box.width / 2 - e.clientX);
+      if (away < nearest) {
+        nearest = away;
+        pick = scope.value;
+      }
+    }
+    window.setTimeout(() => {
+      dragged.current = false;
+    }, 0);
+    if (pick) selectScope(pick);
+  };
+  const selectScope = (value: string) => navigate(value === selected ? '/search' : `/search?scope=${value}`);
 
   const search = (value: string) => {
     if (inPlace) return; // already applied per keystroke below; Enter just confirms
@@ -89,7 +154,14 @@ export function Toolbar() {
   };
 
   return (
-    <div data-tauri-drag-region className="chrome-dim relative z-10 flex h-(--toolbar-height) flex-none select-none items-center justify-center px-6">
+    // Below 1000px the field takes the free space and the scope control keeps
+    // the right edge; above it, equal side columns centre the field exactly.
+    // The phone's top bar owns the top row, so the toolbar sits under it.
+    <div
+      data-tauri-drag-region
+      className="chrome-dim relative z-10 grid h-(--toolbar-height) flex-none grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-5 select-none max-sm:mt-(--mobile-top-bar-height) lg:grid-cols-[1fr_minmax(0,421px)_1fr]"
+    >
+      <div className="col-start-1 min-w-0 lg:col-start-2">
       {!inPlace && (
         <SearchField
           initial={query}
@@ -98,7 +170,8 @@ export function Toolbar() {
           suggest
         />
       )}
-      <div className="absolute right-5 flex items-center gap-2">
+      </div>
+      <div className="col-start-2 flex items-center justify-self-end gap-2 lg:col-start-3">
       {onPlaylists && <PlaylistsFilterMenu filter={params.get('filter') ?? ''} sort={params.get('sort') ?? ''} />}
       {inPlace && (
         <div className="w-[260px]">
@@ -111,39 +184,47 @@ export function Toolbar() {
           />
         </div>
       )}
-      {!inPlace && <Glass
-        className="header-glass relative flex items-center gap-px rounded-pill p-[3px]"
-        role="tablist"
+        {!inPlace && (
+          <div
+            ref={scopeTrack}
+            data-glass-host
+            className="relative flex items-center gap-px rounded-pill p-[3px]"
+            role="radiogroup"
         aria-label="Search scope"
+            onPointerDown={onTrackDown}
+            onPointerMove={onTrackMove}
+            onPointerUp={onTrackUp}
+            onPointerCancel={onTrackUp}
       >
+            <AppGlass swell={false} />
         <div
-          ref={indicatorRef}
+              ref={scopeThumb}
           aria-hidden
-          className="absolute left-0 bottom-[3px] top-[3px] rounded-pill bg-segmented-selected shadow-[0_1px_3px_#00000026,0_0_0_0.5px_#0000001a,inset_0_0.5px_0_#ffffff66]"
-          style={{
-            transform: 'translateX(0)',
-            transition: 'transform 250ms cubic-bezier(0.32, 0.72, 0.24, 1), width 250ms cubic-bezier(0.32, 0.72, 0.24, 1), opacity 150ms ease',
-            willChange: 'transform',
-          }}
+              className="pointer-events-none absolute top-[3px] bottom-[3px] left-0 rounded-pill bg-segmented-selected shadow-[0_1px_3px_#00000026,0_0_0_0.5px_#0000001a,inset_0_0.5px_0_#ffffff66] transition-[transform,width,scale] duration-300 ease-[cubic-bezier(0.34,1.32,0.64,1)] in-data-dragging:scale-105 in-data-dragging:duration-100"
+              style={{ opacity: 0 }}
         />
         {scopes.map((scope) => (
           <button
             key={scope.value}
             ref={(el) => {
-              if (el) buttonRefs.current.set(scope.value, el);
-              else buttonRefs.current.delete(scope.value);
+                  if (el) scopeButtons.current.set(scope.value, el);
+                  else scopeButtons.current.delete(scope.value);
             }}
-            role="tab"
-            aria-selected={scope.value === selected}
-            onClick={() => navigate(scope.value === selected ? '/search' : `/search?scope=${scope.value}`)}
-            className={`relative z-[1] h-[24px] rounded-pill px-3 type-callout-emphasized transition-colors ${
+                role="radio"
+                aria-checked={scope.value === selected}
+                onClick={() => {
+                  if (dragged.current) return;
+                  selectScope(scope.value);
+                }}
+                className={`relative z-[1] h-[26px] rounded-pill px-3 type-callout-emphasized whitespace-nowrap transition-colors ${
               scope.value === selected ? 'text-primary' : 'text-secondary hover:text-primary'
             }`}
           >
             {scope.label}
           </button>
         ))}
-      </Glass>}
+          </div>
+        )}
       </div>
     </div>
   );

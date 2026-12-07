@@ -444,9 +444,6 @@ mod tests {
             id: "x".repeat(1024),
         };
         assert_eq!(ok.id.len(), TRACK_ID_MAX_LEN);
-        // A hostile catalogue id larger than the cap must be rejected by the
-        // caller — the type cannot enforce it, but the contract is testable.
-        assert!(TRACK_ID_MAX_LEN < 4096, "cap is meaningful");
     }
 
     #[test]

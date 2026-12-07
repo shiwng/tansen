@@ -413,7 +413,7 @@ mod tests {
     #[test]
     fn eq_disable_is_exactly_bypass() {
         let params = DspParams::default();
-        let mut gains = [12.0f32; 10];
+        let gains = [12.0f32; 10];
         params.set_eq(false, &gains);
         let mut eq = EqProcessor::new(2, 44_100.0);
         for _ in 0..1000 {

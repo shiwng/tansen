@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 
+
 /**
  * The providers' one way out (LyricsHttp.kt): a GET that answers with the body
  * or null, never an exception. They're raced against each other, so the
@@ -59,10 +60,6 @@ export function urlWith(base: string, params: Record<string, string | number | n
 // The web player's permission machinery, as no-ops: on desktop the Rust proxy
 // either can reach a host (allowlisted) or cannot, and no user grant changes
 // that, so there is never an "ungranted origin" to report.
-export const ungrantedOrigins = new Set<string>();
-export function onUngrantedChange(_listener: () => void): () => void {
-  return () => {};
-}
 export function onGranted(_listener: () => void): () => void {
   return () => {};
 }

@@ -177,8 +177,10 @@ describe('SettingsPage audio, appearance and language sections', () => {
     const text = host.textContent ?? '';
     // Audio: streaming ladder, honest Atmos state, real output precision.
     expect(text).toContain('Streaming quality');
-    expect(text).toContain('Low (64 kbps cap)');
-    expect(text).toContain('Lossless');
+    // The chosen tier is what the field shows; the rest are behind it, in the
+    // list, as a combo box does.
+    expect(text).toContain('High');
+    expect(text).not.toContain('Low (64 kbps cap)');
     expect(text).toContain('Output precision');
     expect(text).toContain('32-bit float');
     expect(text).toContain('Dolby Atmos');
@@ -206,10 +208,9 @@ describe('SettingsPage audio, appearance and language sections', () => {
     for (const label of ['Theme', 'Liquid Glass', 'Reduce Dynamic Blur', 'Reduce Animation', 'Full Screen Cover Art', 'Mesh Gradient Backdrop']) {
       expect(text).toContain(label);
     }
-    // Language: all eleven, with native names.
-    for (const label of ['English', 'हिन्दी', 'Español', 'Français', 'Deutsch', 'Português', '日本語', '한국어', '简体中文', 'العربية', 'Русский']) {
-      expect(text).toContain(label);
-    }
+    // Language: one combo box, showing the selected locale.
+    const language = host.querySelector<HTMLInputElement>('input[aria-label="App language"]');
+    expect(language?.value).toContain('English');
     // About: the app name and version only.
     expect(text).toContain('Tansen');
   });

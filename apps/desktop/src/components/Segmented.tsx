@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 
-/** Apple's segmented control, from the tokens (report §8): one pill of two or
+
+/** Apple's segmented control, from the tokens: one pill of two or
  * three choices, the selected one raised. */
 export function Segmented<T extends string>({
   value,

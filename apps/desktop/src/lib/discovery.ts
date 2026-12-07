@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { MusicItem, Track } from '@/data/music/types';
 
+
 /**
  * The sidecar's discovery rows, shared by Search, remote playlist/album/artist
  * pages and the Browse Categories shelves. One mapper keeps every surface's

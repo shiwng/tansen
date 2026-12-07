@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useParams } from 'react-router';
 import { invoke } from '@tauri-apps/api/core';
+import { Button } from 'glisse';
 import { Heart } from 'lucide-react';
 import { DetailHeader } from '@/components/music/DetailHeader';
 import { TrackList } from '@/components/music/TrackList';
@@ -102,50 +103,45 @@ function LocalPlaylistPage({ playlistId }: { playlistId: number }) {
             {/* The "Only Favourites" filter reads this flag; marking lives here
                 where the playlist is in hand. */}
             {row && (
-              <button
-                className="flex items-center gap-1.5 rounded-pill bg-quinary px-4 py-2 type-callout-emphasized text-primary hover:bg-quaternary"
-                onClick={() => setFavourite.mutate(!row.favourite)}
+              <Button
+                size="md"
                 aria-pressed={row.favourite}
+                icon={<Heart size={14} className={row.favourite ? 'fill-current' : undefined} />}
+                tint={row.favourite ? 'var(--keyColor)' : undefined}
+                onClick={() => setFavourite.mutate(!row.favourite)}
               >
-                <Heart size={13} className={row.favourite ? 'fill-current text-key' : undefined} />
                 {row.favourite ? 'Favourited' : 'Favourite'}
-              </button>
+              </Button>
             )}
             {/* Reorder only drives local library ids; imported (remote-member)
                 playlists have no reorder path yet, so the button says so by
                 being absent. */}
             {!tracks.data.some((t) => t.id === 0) && (
-              <button
-                className="rounded-pill bg-quinary px-4 py-2 type-callout-emphasized text-primary hover:bg-quaternary"
-                onClick={() => navigate(`/playlist/${playlistId}/reorder`)}
-              >
+              <Button size="md" onClick={() => navigate(`/playlist/${playlistId}/reorder`)}>
                 Reorder
-              </button>
+              </Button>
             )}
-            <button
-              className="rounded-pill bg-quinary px-4 py-2 type-callout-emphasized text-primary hover:bg-quaternary"
-              onClick={() => void downloadPlaylist()}
-              disabled={tracks.data.length === 0}
-            >
+            <Button size="md" onClick={() => void downloadPlaylist()} disabled={tracks.data.length === 0}>
               Download
-            </button>
-            <button
-              className="rounded-pill bg-quinary px-4 py-2 type-callout-emphasized text-primary hover:bg-quaternary"
+            </Button>
+            <Button
+              size="md"
               onClick={() => {
                 setName(title);
                 setRenaming(true);
               }}
             >
               Rename
-            </button>
-            <button
-              className="rounded-pill bg-quinary px-4 py-2 type-callout-emphasized text-primary hover:bg-quaternary"
+            </Button>
+            <Button
+              size="md"
+              destructive
               onClick={() => {
                 if (window.confirm(`Delete “${title}”? The songs stay in your library.`)) remove.mutate();
               }}
             >
               Delete
-            </button>
+            </Button>
           </>
         }
       />
@@ -168,12 +164,12 @@ function LocalPlaylistPage({ playlistId }: { playlistId: number }) {
             className="min-w-0 flex-1 rounded-[10px] border-0 bg-quinary px-3 py-2 type-body text-primary outline-none"
             aria-label="Playlist name"
           />
-          <button type="submit" className="rounded-pill bg-key px-4 py-2 type-callout-emphasized text-white">
+          <Button type="submit" variant="filled" size="sm">
             Save
-          </button>
-          <button type="button" className="type-callout-emphasized text-secondary" onClick={() => setRenaming(false)}>
+          </Button>
+          <Button type="button" size="sm" onClick={() => setRenaming(false)}>
             Cancel
-          </button>
+          </Button>
         </form>
       )}
       {rows.length > 0 ? (

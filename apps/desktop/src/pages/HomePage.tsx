@@ -7,6 +7,7 @@ import { ShelfView } from '@/components/music/ShelfView';
 import { hrefFor } from '@/components/music/links';
 import { playTrack } from '@/components/music/play';
 import { SkeletonBlock } from '@/components/Skeleton';
+import { Button } from 'glisse';
 import { RotateCw } from 'lucide-react';
 import { useState } from 'react';
 import type { ItemKind, MusicItem, Shelf } from '@/data/music/types';
@@ -107,15 +108,17 @@ export function HomePage() {
               : 'Popular music, new releases and artists to explore'}
           </p>
         </div>
-        <button
-          className="mb-1 flex items-center gap-1.5 rounded-pill bg-quinary px-3 py-1.5 type-callout text-secondary transition-colors hover:text-primary disabled:opacity-50"
+        <Button
+          size="md"
+          className="mb-1"
+          loading={feed.isFetching}
+          icon={<RotateCw size={14} strokeWidth={2.2} />}
           onClick={() => setRefresh((n) => n + 1)}
           disabled={feed.isFetching}
           aria-label="Refresh recommendations"
         >
-          <RotateCw size={13} strokeWidth={2.2} className={feed.isFetching ? 'animate-spin' : undefined} />
           {feed.isFetching ? 'Refreshing…' : 'Refresh'}
-        </button>
+        </Button>
       </header>
 
       {feed.isPending && <HomeSkeleton />}
@@ -125,12 +128,13 @@ export function HomePage() {
           <p className="type-body text-secondary">
             Home is unavailable: {String(feed.error).replace(/^Error:\s*/, '')}
           </p>
-          <button
-            className="mt-3 rounded-pill bg-quinary px-4 py-2 type-callout-emphasized text-primary"
+          <Button
+            size="md"
+            className="mt-3"
             onClick={() => setRefresh((n) => n + 1)}
           >
             Try again
-          </button>
+          </Button>
         </div>
       )}
 
@@ -153,8 +157,9 @@ export function HomePage() {
       )}
 
       {data?.catalogue_error && (
-        <p className="mx-(--body-gutter) mt-8 flex items-center gap-2 type-caption text-secondary">
-          Some sections could not load.
+        <p className="mx-(--body-gutter) mt-8 flex flex-wrap items-center gap-2 type-caption text-secondary">
+          {/* The reason the catalogue gave, so a retry loop is diagnosable. */}
+          <span>Some sections could not load: {data.catalogue_error}</span>
           <button
             className="rounded-pill bg-quinary px-3 py-1 type-caption text-primary hover:bg-quaternary"
             onClick={() => setRefresh((n) => n + 1)}

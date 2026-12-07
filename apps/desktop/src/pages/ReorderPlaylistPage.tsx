@@ -1,3 +1,4 @@
+import { Button } from 'glisse';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
@@ -49,19 +50,21 @@ export function ReorderPlaylistPage() {
       <div className="mb-5 flex items-center gap-3">
         <h1 className="type-header-emphasized">Reorder — {title}</h1>
         <div className="ml-auto flex items-center gap-2">
-          <button
-            className="rounded-pill bg-quinary px-4 py-2 type-callout-emphasized text-primary hover:bg-quaternary"
+          <Button
+            size="md"
             onClick={() => navigate(`/playlist/${playlistId}`)}
           >
             Cancel
-          </button>
-          <button
-            className="rounded-pill bg-key px-4 py-2 type-callout-emphasized text-white hover:opacity-90 disabled:opacity-50"
+          </Button>
+          <Button
+            variant="filled"
+            size="md"
+            className="disabled:opacity-50"
             disabled={!order}
             onClick={() => save.mutate(rows.map((t) => t.id))}
           >
             Save
-          </button>
+          </Button>
         </div>
       </div>
       <p className="mb-4 type-callout text-secondary">Drag a row onto another to move it.</p>

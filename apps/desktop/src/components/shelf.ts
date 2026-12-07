@@ -1,5 +1,5 @@
 /*
- * Horizontal shelves (report §2). Each kind sets its column count per
+ * Horizontal shelves. Each kind sets its column count per
  * breakpoint, and the list lays out as
  *   grid-auto-columns: calc((100% - (n - 1) * gap) / n)
  * Below 1000px columns have a fixed width and the shelf scrolls by touch.

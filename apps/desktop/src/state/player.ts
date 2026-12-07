@@ -26,8 +26,6 @@ export interface PlayerQueueEntry extends QueueEntry {
   engineId: number;
 }
 
-export const CROSSFADE_CHOICES = [0, 3, 6, 9, 12];
-
 export interface NowPlaying {
   videoId: string;
   title: string;
@@ -334,11 +332,6 @@ async function send(cmd: CommandDto): Promise<boolean> {
 /** Freshest position: the last published anchor, advanced by the local clock. */
 const playhead = { posMs: 0, receivedAt: 0, rate: 0 };
 const endedListeners = new Set<() => void>();
-export function onTrackEnded(listener: () => void): () => void {
-  endedListeners.add(listener);
-  return () => endedListeners.delete(listener);
-}
-
 /** The active audio clock equivalent: published anchor + local interpolation. */
 export function getPlayhead(): { sec: number; paused: boolean } | null {
   if (playhead.receivedAt === 0) return null;
