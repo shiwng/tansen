@@ -12,7 +12,7 @@ import type { Track } from '@/data/music/types';
 import { usePlayer } from '@/state/player';
 import { useUi } from '@/state/ui';
 import { albumPageFor, artistPageFor } from './nowPlayingLinks';
-import { useScrubber } from './useScrubber';
+import { glassThumb, useScrubber } from './useScrubber';
 
 // The title and each artist: plain until hovered, then underlined on their own.
 export const pageLink = 'cursor-default text-start hover:underline focus-visible:underline aria-busy:cursor-progress';
@@ -205,7 +205,7 @@ const time =
  * shows the times; pressing or dragging on the line seeks.
  */
 function Progress() {
-  const { bar, elapsed, remaining, dragging, handlers } = useScrubber();
+  const { bar, thumb, elapsed, remaining, dragging, handlers } = useScrubber();
   return (
     // The hit area: taller than the 2px line it carries.
     <div
@@ -222,6 +222,11 @@ function Progress() {
       >
         <div ref={bar} className="relative size-full origin-left scale-x-(--progress) bg-secondary [--progress:0]" />
       </div>
+      <span
+        ref={thumb}
+        aria-hidden="true"
+        className={`${glassThumb} bottom-1.5 left-[calc(var(--progress,0)*100%)] size-3 translate-x-[-50%] translate-y-1/2 scale-0 opacity-0 group-hover/scrub:scale-100 group-hover/scrub:opacity-100 group-data-dragging/scrub:scale-100 group-data-dragging/scrub:opacity-100 [--progress:0]`}
+      />
     </div>
   );
 }

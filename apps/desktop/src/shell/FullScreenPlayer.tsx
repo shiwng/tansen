@@ -26,7 +26,7 @@ import { LyricsPanel } from './LyricsPanel';
 import { MeshBackdrop } from './MeshBackdrop';
 import { albumPageFor } from './nowPlayingLinks';
 import { UpNext } from './UpNext';
-import { useScrubber } from './useScrubber';
+import { glassThumb, useScrubber } from './useScrubber';
 import { fadeForVolume, VolumeControl } from './VolumeControl';
 
 function useBrowserFullScreen(): boolean {
@@ -41,11 +41,11 @@ function useBrowserFullScreen(): boolean {
 
 /** The seek line under the track's names: thicker on hover, with the times beneath its ends. */
 function Scrubber() {
-  const { bar, elapsed, remaining, mixLabel, dragging, handlers } = useScrubber();
+  const { bar, thumb, elapsed, remaining, mixLabel, dragging, handlers } = useScrubber();
   return (
     <div className="group/scrub mt-3.5" data-dragging={dragging || undefined}>
       {/* A taller hit area than the line it carries. */}
-      <div className="group/hit flex h-4 touch-none items-center" {...handlers}>
+      <div className="group/hit relative flex h-4 touch-none items-center" {...handlers}>
         <div
           className="relative h-1 flex-1 overflow-hidden rounded-[999px] bg-quaternary transition-[height] duration-120 ease-in group-hover/hit:h-2 group-data-dragging/scrub:h-2"
           aria-hidden="true"
@@ -55,6 +55,11 @@ function Scrubber() {
             className="relative size-full origin-left scale-x-(--progress) bg-secondary transition-[background-color] duration-120 ease-in [--progress:0] group-hover/hit:bg-primary group-data-dragging/scrub:bg-primary"
           />
         </div>
+        <span
+          ref={thumb}
+          aria-hidden="true"
+          className={`${glassThumb} top-1/2 left-[calc(var(--progress,0)*100%)] size-3.5 -translate-x-1/2 -translate-y-1/2 scale-0 opacity-0 group-hover/hit:scale-100 group-hover/hit:opacity-100 group-data-dragging/scrub:scale-100 group-data-dragging/scrub:opacity-100 [--progress:0]`}
+        />
       </div>
       <div className="relative mt-0.5 flex justify-between type-[500_11px/14px] tabular-nums text-tertiary">
         <span ref={elapsed} />

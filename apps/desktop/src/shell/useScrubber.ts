@@ -1,6 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { getMixBeat, getPlayhead, usePlayer } from '@/state/player';
 
+/**
+ * The glass thumb that rides the seek line: a small frosted lens (shared
+ * fill/rim tokens with the player pill) that scales in on hover/drag.
+ * Positioning (`left`/`top`/translates) is the consumer's; `--progress`
+ * is written onto the element by the scrubber clock.
+ */
+export const glassThumb = [
+  'glass-edge pointer-events-none absolute rounded-full',
+  'bg-[color-mix(in_srgb,var(--glassEdgeHighlight)_55%,transparent)] ring-1 ring-[color-mix(in_srgb,var(--glassMaterialInnerStroke)_45%,transparent)]',
+  '[backdrop-filter:blur(6px)_saturate(1.8)]',
+  'shadow-[0_1px_6px_var(--glassMaterialShadowColor)]',
+  'transition-[scale,opacity] duration-150 ease-out motion-reduce:transition-none',
+].join(' ');
+
 export function clock(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
   const s = Math.floor(seconds);
@@ -70,6 +84,8 @@ function stepPulse(p: Pulse, now: number, beat: { phase: number | null } | null,
  */
 export function useScrubber() {
   const bar = useRef<HTMLDivElement>(null);
+  /** The glass thumb riding the line: `--progress` is mirrored onto it so it can sit at `left: calc(var(--progress) * 100%)` without re-rendering. */
+  const thumb = useRef<HTMLSpanElement>(null);
   const elapsed = useRef<HTMLSpanElement>(null);
   const remaining = useRef<HTMLSpanElement>(null);
   /** "Mixing", in the times' place while an Automix blend runs (the phone's MixingLabel). */
@@ -97,6 +113,7 @@ export function useScrubber() {
       const beat = dragging === null ? getMixBeat() : null;
       const mix = stepPulse(pulse.current, performance.now(), beat, paused);
       element.style.setProperty('--progress', String(base + (1 - base) * mix.cover));
+      thumb.current?.style.setProperty('--progress', String(base + (1 - base) * mix.cover));
       element.style.opacity = mix.active ? String(mix.alpha) : '';
       if (elapsed.current) elapsed.current.textContent = clock(time);
       if (remaining.current) remaining.current.textContent = `-${clock((duration || 0) - time)}`;
@@ -132,5 +149,5 @@ export function useScrubber() {
     onPointerCancel: () => setDragging(null),
   };
 
-  return { bar, elapsed, remaining, mixLabel, dragging: dragging !== null, handlers };
+  return { bar, thumb, elapsed, remaining, mixLabel, dragging: dragging !== null, handlers };
 }

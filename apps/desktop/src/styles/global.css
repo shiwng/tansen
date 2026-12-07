@@ -291,6 +291,26 @@
 }
 
 /*
+ * The player pill: the same glisse material as the toolbar, at the pill's
+ * stronger blur/shadow. In Chromium (WebView2) glisse bends the backdrop
+ * through its displacement-map lens; elsewhere it falls back to this
+ * blur + saturate frost. One shared surface for the whole pill — the
+ * controls inside stay unglassed.
+ */
+.pill-glass {
+  --lg-glass: var(--pillMaterialBackground);
+  --lg-glass-active: var(--headerGlassActiveBackground);
+  --lg-edge: var(--headerGlassEdge);
+  --lg-rim-shine: var(--headerGlassRimShine);
+  --lg-blur: 16px;
+  --lg-filter: saturate(220%);
+  background-color: var(--pillMaterialBackground);
+  box-shadow:
+    0 10px 40px var(--glassMaterialShadowColor),
+    inset 0 -1px 0 color-mix(in srgb, var(--glassEdgeHighlight) 9%, transparent);
+}
+
+/*
  * The liquid signature shared by every floating glass surface: a specular
  * top edge (light from above) over the 0.5px inner rim. Compose on a
  * positioned element whose ::after is free; glass-pill layers it into its own.

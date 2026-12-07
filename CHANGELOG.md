@@ -18,6 +18,7 @@ Windows binary. No macOS binary is (re)issued for 0.3.2.
 
 ### Added
 - First Windows x64 installers (NSIS `.exe` and MSI), bundling the pinned BitChord sidecar JAR (`7f45c768…`, InnerTubeX digests pinned) and a Windows `jlink` Java 17 runtime (`resources\jre\bin\java.exe`).
+- Liquid-glass player chrome (glisse, already a dependency): the floating player pill now uses glisse's `Glass` material (real SVG-displacement refraction in Chromium/WebView2, blur fallback elsewhere), the volume control uses glisse's liquid-lens `Slider`, and both seek lines gained a frosted-glass thumb that rides the playhead and scales in on hover/drag.
 - `scripts/build-sidecar.ps1`: PowerShell port of `build-sidecar.sh` with the same pinned-commit provenance gate, SHA-256 pins, overlay/settings patches, `:sidecar:fatJar` task, and jlink module set, for building the sidecar on Windows. (Under Git Bash, Gradle dependency resolution failed with DNS errors on this machine while Java from PowerShell resolved fine; the PowerShell port is the documented fallback.)
 
 ### Fixed (Windows)

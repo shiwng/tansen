@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Glass } from 'glisse';
 import {
   BackwardIcon,
   ForwardIcon,
@@ -49,8 +50,8 @@ export function PlayerBar() {
       className="chrome-dim pointer-events-none absolute right-0 bottom-(--player-bottom-offset) left-(--web-navigation-width) z-[calc(var(--z-web-chrome)-1)] flex select-none justify-center px-5 transition-[padding-inline-end] duration-(--duration-panel) ease-panel data-[panel-open=true]:pe-[calc(var(--side-panel-width)+20px)] max-sm:hidden"
       data-panel-open={sidePanel !== null}
     >
-      <div
-        className="glass-pill group/pill pointer-events-auto relative grid h-(--player-pill-height) w-[min(700px,100%)] grid-cols-[168px_minmax(0,1fr)_auto] items-center rounded-pill px-3.5"
+      <Glass
+        className="pill-glass group/pill pointer-events-auto relative grid h-(--player-pill-height) w-[min(700px,100%)] grid-cols-[168px_minmax(0,1fr)_auto] items-center rounded-pill px-3.5"
         role="region"
         aria-label="Player"
       >
@@ -107,7 +108,7 @@ export function PlayerBar() {
           </button>
           <VolumeControl open={volumeOpen} onOpen={() => setVolumeOpen(true)} className={action} />
         </div>
-      </div>
+      </Glass>
     </div>
   );
 }

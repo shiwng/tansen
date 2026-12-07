@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Slider } from 'glisse';
 import { VolumeIcon } from '@/components/icons/Transport';
 import { usePlayer } from '@/state/player';
 import { nextVolumeFromWheel } from './wheelVolume';
@@ -13,14 +14,17 @@ import { nextVolumeFromWheel } from './wheelVolume';
  * The level slides in from the row's right edge, clearing the speaker: set
  * `--volume-gap` on the row where the speaker is a different size.
  */
-const slider = [
-  'absolute top-1/2 right-[var(--volume-gap,33px)] mx-0 mb-0 -mt-2 block h-4 w-24 cursor-pointer appearance-none bg-transparent',
+/**
+ * The slide-in housing for glisse's liquid-glass slider: its track, fill
+ * and spring-lifted lens thumb come from glisse (fills with the app accent
+ * via the inherited `--lg-fill`/`--lg-rail` below); this wrapper only owns
+ * the slide-in-from-the-speaker positioning and visibility. The 40px-tall
+ * glisse box is centred on the row (`-mt-5` = half its height).
+ */
+const sliderWrap = [
+  'absolute top-1/2 right-[var(--volume-gap,33px)] -mt-5 block h-10 w-24',
   'pointer-events-none translate-x-2 opacity-0 transition-[opacity,translate]',
   'data-open:pointer-events-auto data-open:translate-none data-open:opacity-100',
-  '[&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:rounded-[2px] [&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,var(--systemPrimary)_var(--fill),var(--systemQuaternary)_var(--fill))]',
-  '[&::-moz-range-track]:h-1 [&::-moz-range-track]:rounded-[2px] [&::-moz-range-track]:bg-[linear-gradient(to_right,var(--systemPrimary)_var(--fill),var(--systemQuaternary)_var(--fill))]',
-  '[&::-webkit-slider-thumb]:-mt-1 [&::-webkit-slider-thumb]:size-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_0_2px_#0006]',
-  '[&::-moz-range-thumb]:size-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-[0_0_2px_#0006]',
 ].join(' ');
 
 /** What the level slides in over: the actions sharing the row get out of its way. */
@@ -75,19 +79,26 @@ export function VolumeControl({ open, onOpen, className, iconSize = 20 }: Volume
   const wheelRef = useVolumeWheel(onOpen);
   return (
     <span ref={wheelRef}>
-      <input
-        className={slider}
+      <span
+        className={sliderWrap}
         data-open={open || undefined}
-        type="range"
-        min={0}
-        max={1}
-        step={0.01}
-        value={level}
-        aria-label="Volume"
-        tabIndex={open ? 0 : -1}
-        style={{ '--fill': `${level * 100}%` } as React.CSSProperties}
-        onChange={(e) => setVolume(Number(e.currentTarget.value))}
-      />
+        style={
+          {
+            '--lg-fill': 'var(--systemPrimary)',
+            '--lg-rail': 'var(--systemQuaternary)',
+          } as React.CSSProperties
+        }
+      >
+        <Slider
+          aria-label="Volume"
+          value={level}
+          min={0}
+          max={1}
+          step={0.01}
+          tabIndex={open ? 0 : -1}
+          onValueChange={(value) => setVolume(value)}
+        />
+      </span>
       <button
         className={className}
         aria-label={muted ? 'Unmute' : 'Mute'}
