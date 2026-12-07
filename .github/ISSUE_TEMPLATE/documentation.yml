@@ -7,7 +7,7 @@ body:
     id: location
     attributes:
       label: File or page
-      placeholder: "e.g., README.md, docs/architecture.md"
+      placeholder: "e.g., a doc comment, a settings hint, an error message"
     validations:
       required: true
   - type: textarea

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please check `docs/feature-matrix.md` first to see if this feature is already planned or intentionally out of scope.
+        Please check the open issues first to see if this feature is already planned or intentionally out of scope.
   - type: textarea
     id: problem
     attributes:
@@ -31,5 +31,5 @@ body:
     attributes:
       label: Alignment check
       options:
-        - label: I checked docs/feature-matrix.md and existing issues to avoid duplicates.
+        - label: I checked existing issues to avoid duplicates.
           required: true
