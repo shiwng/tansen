@@ -1,212 +1,204 @@
 <div align="center">
-  <img src="docs/media/tansen-lockup.png" alt="Tansen — three-bar sound mark beside the name" width="620"/>
+  <img src="docs/media/tansen-lockup.png" alt="Tansen" width="560"/>
 
   # Tansen
 
-  <p><strong>The first Apple Music-style local music player, built in Rust.</strong></p>
-
-  <p>Your library stays on disk and a native Rust audio engine plays it —
-  optional catalogue sources when you want them, and nothing leaving your
-  machine.</p>
+  <p>A local-first music player for macOS, with an Apple Music layout and a native Rust audio engine.</p>
 
   <p>
-    <a href="#features">Features</a> ·
-    <a href="#architecture">Architecture</a> ·
-    <a href="#installation">Installation</a> ·
+    <a href="#screenshots">Screenshots</a> ·
+    <a href="#how-it-works">How it works</a> ·
+    <a href="#install">Install</a> ·
     <a href="#development">Development</a> ·
-    <a href="#contributing--community">Contributing</a> ·
-    <a href="#security">Security</a> ·
+    <a href="#limitations">Limitations</a> ·
     <a href="#license">License</a>
   </p>
 </div>
 
 > [!IMPORTANT]
-> Tansen is named after the legendary musician. Every part of it — the Rust
-> playback engine, the React UI, the Kotlin sidecar overlay — is implemented
-> in this repository. **Not affiliated with or endorsed by YouTube or Google.**
+> Named after the musician Tansen. Not affiliated with, endorsed by, or connected to Apple, YouTube, or Google.
 
----
+Your music stays on disk. Tansen indexes the folders you point it at, plays them through its own audio engine, and draws its panels with Liquid Glass that picks up the colour behind it. Catalogue streaming and radio are optional and off by default.
 
-<div align="center">
-  <img src="docs/media/screenshot-home.png" alt="Tansen — Browse Categories with the sidebar and player pill" width="920"/>
-</div>
+For anyone who wants the short version: folder in, music out, no account, no telemetry, no server.
+
+## Screenshots
+
+<img src="docs/media/home.png" alt="Home, with Recently Played and Made for You shelves" width="900"/>
+
+Home. Recently played, made for you and favourite artists, all read from the local index.
+
+<img src="docs/media/browse.png" alt="Browse Categories with the glass sidebar and player pill" width="900"/>
+
+Browse Categories, with the sidebar and player pill floating over the page.
+
+<img src="docs/media/player-lyrics.png" alt="Full-screen player with word-synced lyrics" width="900"/>
+
+The full-screen player. Word-synced lyrics scroll against the artwork, and the backdrop is a drifting mesh built from the cover.
+
+<img src="docs/media/radio.png" alt="Internet radio with featured and popular live stations" width="900"/>
+
+Internet radio, if you turn it on. Stations come from the Radio Browser directory and are checked for a public host before playback.
+
+<img src="docs/media/settings.png" alt="Settings, showing appearance, library and eleven languages" width="900"/>
+
+Settings. Eleven languages, including Arabic with a right-to-left layout, plus the appearance and library controls.
 
 ### Demo
 
 <div align="center">
-  <img src="docs/media/demo.gif" alt="Tansen demo — search, playback, full-screen synced lyrics" width="700"/>
+  <img src="docs/media/demo.gif" alt="Tansen demo: search, playback and synced lyrics" width="720"/>
 
-  ▶ **[Full 40-second demo (MP4, 2560×1440, no audio)](docs/media/demo.mp4)** —
-  home browsing, search typeahead, playback, the full-screen player with synced
-  lyrics, and Settings.
+  [Full 40-second demo (MP4, 2560x1440, no audio)](docs/media/demo.mp4)
 </div>
 
-## Features
+## What it does
 
-- **Local-first library & metadata**: Parallel folder scanning with stat-skip and batched SQLite transactions, embedded artwork extraction via `lofty`, grouped album/artist/playlist views, and recently added tracking.
-- **Native Rust audio engine**: Gapless local playback and ranged-HTTP remote streaming via `rodio` + `Symphonia` (MP3, FLAC, MP4/AAC, OGG/Vorbis, WAV, AIFF, WavPack, APE) with an SPSC decode ring, DSP EQ, crossfade, loudness normalization, skip-silence, and macOS Now Playing / media key integration (`objc2-media-player`).
-- **Optional remote sources (off by default)**:
-  - **YouTube Music**: Anonymous streaming via a bundled local Kotlin sidecar (`127.0.0.1` + per-launch 128-bit token, no account cookies).
-  - **Subsonic / OpenSubsonic**: Authenticated via macOS Keychain (never stored in SQLite, logs, or frontend state).
-  - **Addon servers**: Manifest/search/stream HTTP contract over HTTPS.
-  - **Internet Radio**: Live station browsing via Radio Browser with public-host DNS validation.
-- **Full-screen player & synced lyrics**: Glass sidebar, player pill with LCD seek line, full-screen player with mesh backdrop, Up Next queue management, and LRC/TTML/QRC lyrics parsing with word-synced highlight.
-- **Offline downloads**: Persistent download queue for Subsonic servers, direct addon streams, and local library files (YouTube Music and Spotify audio are not downloadable by design).
-- **Google Sign-In & Spotify import**: Optional Google account link (OAuth 2.0 + PKCE, tokens in the macOS Keychain only) and playlist import from public Spotify playlists, matched against YouTube Music for playback.
-- **Zero telemetry**: No analytics, no crash reporters, and no backend server. All library and history data stays in a local SQLite WAL database.
+**Library.** Point it at a folder and it scans in parallel, skips files it has already indexed, and writes in batches. Tags and embedded artwork come from the files themselves, so albums, artists, playlists and recently added all work offline.
 
-See [docs/feature-matrix.md](docs/feature-matrix.md) for the complete status of every feature.
+**Playback.** A Rust engine built on rodio and Symphonia handles the audio: gapless transitions, ranged HTTP for remote tracks, ten-band EQ, crossfade, skip-silence, and exposure to macOS Now Playing and the media keys. Supported formats are MP3, FLAC, MP4/AAC, OGG/Vorbis, WAV, AIFF, WavPack and APE.
 
-## Architecture
+**Liquid Glass.** Every glass surface on screen is drawn by one WebGL2 shader that refracts a snapshot of what sits behind it, including the neighbouring colour along its rim. The loop only runs while something is moving, and falls back to plain CSS when WebGL2 is unavailable.
 
+**Lyrics.** LRC, TTML, QRC and Enhanced LRC parse into line and word timings, and the full-screen player highlights each word as it is sung.
+
+**Optional sources.** YouTube Music through a bundled local sidecar, Subsonic and OpenSubsonic servers, addon servers that speak a manifest and search contract, and Internet Radio. All of them are off until you enable one in Settings.
+
+**Downloads, sign-in, import.** Offline downloads for Subsonic, addon and local files. Optional Google sign-in and Spotify playlist import. Credentials live in the macOS Keychain.
+
+## How it works
+
+Two diagrams, one question each.
+
+**What happens when you press play.** The UI never touches audio. It sends a command, the engine resolves a source, and only state comes back over IPC.
+
+```mermaid
+sequenceDiagram
+  participant UI as WebView (React)
+  participant Shell as Tauri shell
+  participant Engine as app-core engine
+  participant Src as sources
+  participant Pipe as playback pipeline
+  participant DB as SQLite
+
+  UI->>Shell: play a track
+  Shell->>DB: load track row
+  Engine->>Src: resolve the source for this track
+  alt local file
+    Src-->>Engine: path on disk
+  else remote source
+    Src->>Src: netguard checks scheme, host and resolved IP
+    Src-->>Engine: ranged HTTP reader
+  end
+  Engine->>Pipe: prepare stream, apply DSP
+  Pipe-->>Engine: frames played
+  Engine-->>UI: playback_state event
 ```
-WebView (React 19 + TS + Tailwind 4)
-   │  Tauri IPC commands + playback_state events (no audio bytes cross IPC)
-   ▼
-Rust Desktop Shell (apps/desktop/src-tauri)
-   ├── crates/app-core      Single-writer playback engine, queue laws, watcher
-   ├── crates/playback      rodio/Symphonia pipeline, SPSC ring, DSP, range reader
-   ├── crates/library       Parallel folder scanner, lofty tags, artwork cache
-   ├── crates/persistence   SQLite WAL schema, versioned migrations, repositories
-   ├── crates/sources       Source trait, registry, matcher, Subsonic, addons, YT client
-   └── crates/netguard      Outbound URL, redirect, and DNS/IP validation
-   │
-   └── Local Kotlin Sidecar (sidecar-overlay/sidecar, 127.0.0.1 + X-Sidecar-Token, opt-in)
+
+**How the pieces fit.** The WebView is a view. Every long-lived decision lives in Rust, and SQLite is the only store.
+
+```mermaid
+flowchart TB
+  UI["WebView<br/>React 19, TypeScript, Tailwind 4"]
+  Shell["Tauri shell<br/>IPC commands, events, Keychain, Now Playing"]
+  Engine["app-core<br/>engine state, queue rules, file watcher"]
+  Pipe["playback<br/>rodio and Symphonia, SPSC ring, DSP"]
+  Lib["library<br/>folder scanner, tags, artwork cache"]
+  Src["sources<br/>registry, matcher, Subsonic, addons"]
+  Side["Local sidecar<br/>loopback HTTP, per-launch token"]
+  DB[("SQLite WAL<br/>persistence")]
+
+  UI -->|commands and events| Shell
+  Shell --> Engine
+  Shell --> Lib
+  Engine --> Pipe
+  Engine --> Src
+  Engine --> DB
+  Lib --> DB
+  Src --> Side
+  Pipe --> Audio(("Audio device"))
+  Side --> Net(("Internet"))
+  Src -->|via netguard| Net
 ```
 
-Read [docs/architecture.md](docs/architecture.md) for the full design and [docs/security/SECURITY_AUDIT.md](docs/security/SECURITY_AUDIT.md) for the security architecture and findings register.
+The six Rust crates are `app-core` (playback state and queue), `playback` (decode and DSP), `library` (scanning and tags), `persistence` (SQLite and migrations), `sources` (everything remote) and `netguard` (outbound URL, redirect and DNS checks).
 
-## Supported Platforms
+## Install
 
-| Platform | Status | Notes |
-|---|---|---|
-| **macOS (Apple Silicon)** | **Verified** | Primary platform; tested on macOS 27.2.1 (arm64) with an 11.0 deployment target. Native Now Playing and macOS Keychain integration. The release DMG is not signed with an Apple Developer ID and is not notarized (see [TSN-2026-09](docs/security/SECURITY_FINDINGS.md)). |
-| **macOS (Intel)** | **Experimental / Untested** | The published build is Apple Silicon-only and targets macOS 11.0+; Intel packaging and the architecture-specific bundled JRE have not been exercised. |
-| **Windows** | **Experimental / Untested** | Cross-platform window config and process spawning are in place, but Windows builds and CI have not been exercised yet. Keychain storage is currently macOS-only. |
-| **Linux** | **Experimental / Untested** | Not tested or packaged in CI; Keychain storage is currently macOS-only. |
+macOS 11 or later on Apple Silicon.
 
-## Requirements
-
-- **To run from source / build locally**:
-  - Rust `1.90+` (with `rustfmt` and `clippy`)
-  - Node.js `22+` and `pnpm` `10+`
-  - **For packaging (and the YouTube Music sidecar)**: JDK 17 (`JAVA_HOME`) and Android SDK (`platforms;android-37`) for building the pinned upstream sidecar JAR + bundled `jlink` JRE. Local library playback and `tauri dev` work without Java; `tauri build` expects the generated sidecar resources.
-
-## Installation
-
-### Download (macOS, Apple Silicon)
-
-The **v0.3.0** release is distributed as a DMG on
-[GitHub Releases](https://github.com/shiwng/tansen/releases/latest). It requires
-**macOS 11 (Big Sur) or later on Apple Silicon**. Download the `.dmg` and the
-matching `SHA256SUMS.txt`, then verify the disk image before opening it:
+The [latest release](https://github.com/shiwng/tansen/releases/latest) ships a DMG. Check the disk image against the published checksum first:
 
 ```bash
 shasum -a 256 -c SHA256SUMS.txt
 ```
 
-The current build is **unsigned and unnotarized**: there is no Apple Developer
-ID signature and no notarization ticket. On first launch macOS Gatekeeper
-blocks it. Open **System Settings → Privacy & Security**, click **Open Anyway**,
-then confirm. After dragging Tansen to Applications, you can instead run
-`xattr -cr /Applications/Tansen.app` once to clear the quarantine attribute
-before opening the app. On macOS 14 and earlier, right-clicking the app and
-choosing **Open** also works. This is expected for an unsigned, unnotarized
-build — not a corrupted download. Verify the SHA-256 first. See
-[TSN-2026-09](docs/security/SECURITY_FINDINGS.md).
-
-### From Source (Verified Local Workflow)
+The build is unsigned and not notarized, so Gatekeeper will stop the first launch. Open System Settings, go to Privacy and Security, and choose Open Anyway. If you move the app to Applications you can clear the quarantine flag once instead:
 
 ```bash
-# 1. Build the pinned YouTube Music sidecar JAR + bundled JRE
-#    (required before packaging; skip only if you run `tauri dev`)
-./scripts/build-sidecar.sh
-
-# 2. Install frontend dependencies and build the macOS bundle (.app / .dmg)
-pnpm install --dir apps/desktop && pnpm --dir apps/desktop tauri build
+xattr -cr /Applications/Tansen.app
 ```
 
-### Homebrew Cask (Planned)
-
-The target one-command installation is:
-
-```bash
-brew install --cask tansen
-```
-
-The `tansen` cask name is currently unclaimed on Homebrew. Publishing it
-requires a signed, notarized DMG first; Developer ID signing credentials are
-not yet configured, so this step is **blocked**, not silently skipped — see
-[packaging/homebrew/README.md](packaging/homebrew/README.md) for the exact
-release → cask sequence and the current blocker. Until then, the app in the
-release DMG is unsigned and unnotarized, so macOS requires each user to allow
-it in **System Settings → Privacy & Security** on first launch (`TSN-2026-09`
-in [docs/security/SECURITY_FINDINGS.md](docs/security/SECURITY_FINDINGS.md)).
+That prompt is expected for an unsigned build. A checksum mismatch is not, so verify before you open it.
 
 ## Development
 
+Requires Rust 1.90 or newer, Node 22 or newer, and pnpm 10.
+
 ```bash
-# Run in development mode (sidecar is optional; enable YouTube Music in Settings -> Sources)
 pnpm install --dir apps/desktop
 cd apps/desktop && pnpm tauri dev
 ```
 
-Application data is stored in `~/Library/Application Support/tansen` on macOS (SQLite WAL mode; schema migrations live in `crates/persistence/src/lib.rs`).
-
-## Testing & Verification
+Local playback works without Java. Packaging, and YouTube Music, need JDK 17 and the Android SDK, because the sidecar JAR and its trimmed JRE are built before the bundle:
 
 ```bash
-# Rust formatting, linting, and unit/integration tests
+./scripts/build-sidecar.sh
+pnpm install --dir apps/desktop && pnpm --dir apps/desktop tauri build
+```
+
+Application data lives in `~/Library/Application Support/tansen`, in a SQLite database in WAL mode.
+
+## Tests
+
+```bash
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets
 cargo test --workspace
 
-# Rust dependency and license checks
-cargo audit
-cargo deny check advisories licenses
-
-# Frontend tests, type-checking, production build, and dependency audit
 pnpm --dir apps/desktop test
 pnpm --dir apps/desktop build
-pnpm --dir apps/desktop audit --audit-level=high
 ```
 
-Live provider suites are `#[ignore]`d and require the sidecar JAR, Java, and network access:
+Live provider suites stay out of the default run and need the sidecar JAR, Java and network access:
 
 ```bash
 cargo test -p sources --test live_providers -- --ignored --nocapture
-cargo test -p sources --test yt_measure -- --ignored --nocapture
-cargo test -p sources --test yt_supervisor -- --ignored --nocapture
 ```
 
-## Contributing & Community
+## Platforms
 
-- Read [CONTRIBUTING.md](CONTRIBUTING.md) for architectural invariants, local setup, and beginner-friendly areas.
-- Report bugs or propose features using the templates in `.github/ISSUE_TEMPLATE/`.
-- Review [docs/security/SECURITY_AUDIT.md](docs/security/SECURITY_AUDIT.md) and [docs/security/SECURITY_FINDINGS.md](docs/security/SECURITY_FINDINGS.md) for the security posture and disclosure guidance. Report vulnerabilities privately per [SECURITY.md](SECURITY.md).
+| Platform | Status |
+|---|---|
+| macOS, Apple Silicon | Supported and tested. This is the build that ships. |
+| macOS, Intel | Not built or tested. |
+| Windows | Not built or tested. Keychain storage is macOS only. |
+| Linux | Not built or tested. Keychain storage is macOS only. |
 
-## Known Limitations
+## Limitations
 
-- YouTube Music streaming is **off by default** (`catalogue_sources`), uses anonymous access (~128 kbps AAC), and relies on the bundled local sidecar.
-- HLS/DASH manifests and Opus/WebM streams are not decodable (progressive streams and AAC supply are used instead).
-- Playback speed and sleep timer are not implemented; audio quality changes apply to newly resolved tracks.
-- Google Sign-In and Subsonic password storage use the macOS Keychain; non-macOS platforms return a `"keychain unavailable"` error.
-- Queue entries are keyed by track ID: if the same track is queued twice, removing or moving one copy targets the first matching entry.
-- The published binary is Apple Silicon-only; Intel, Windows, and Linux builds are untested.
-- Auto-update, Developer ID signing, and macOS notarization are not yet configured; the app in the v0.3.0 DMG is unsigned and unnotarized (`TSN-2026-09`).
+- YouTube Music streaming is opt-in, anonymous, and around 128 kbps AAC. HLS and Opus/WebM are not decodable, so progressive streams are used instead.
+- Playback speed and a sleep timer are not implemented. Audio quality changes apply to tracks resolved after the change.
+- Queue entries are keyed by track ID. If the same track is queued twice, removing or moving one copy affects the first match.
+- The released binary is Apple Silicon only, unsigned, and not notarized. Auto-update is not wired up.
 
 ## Security
 
-Tansen is audited internally; the full methodology, findings register, and
-accepted risks are in [docs/security/](docs/security/). Highlights:
-
-- Credentials live in the macOS Keychain; SQLite, logs, and frontend state never store them.
-- All outbound URLs and redirects are validated by `crates/netguard`; HTTP response bodies are size-bounded.
-- The bundled sidecar is loopback-only with a per-launch random token, and anonymous by design.
-- The demo GIF/MP4 and screenshots in this README were recorded from the real app; nothing in them is staged or mocked.
+- Credentials go to the macOS Keychain. SQLite, logs and frontend state never hold them.
+- Every outbound URL, redirect and resolved IP passes through `crates/netguard`, and response bodies are size-bounded.
+- The bundled sidecar listens on loopback only and requires a token generated at launch.
+- No analytics, no crash reporting, no backend.
 
 ## License
 
-Tansen is licensed under the **[GNU GPL v3 or later](LICENSE)**. See
-[NOTICE](NOTICE) for third-party notices. The Tansen name and three-bar
-sound mark are this project's own.
+Tansen is licensed under the [GNU GPL v3 or later](LICENSE). Third-party notices are in [NOTICE](NOTICE). The name and the three-bar mark are this project's own.
