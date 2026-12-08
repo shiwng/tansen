@@ -53,7 +53,6 @@ impl RadioStation {
     pub fn playable(&self) -> bool {
         !self.url.is_empty() && !self.url.contains(".m3u8") && station_url_allowed(&self.url)
     }
-
 }
 
 /// Public http(s) host only: a directory row must not probe the LAN.

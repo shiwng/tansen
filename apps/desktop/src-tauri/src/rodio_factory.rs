@@ -291,7 +291,6 @@ impl RodioFactory {
             *q = quality;
         }
     }
-
 }
 
 impl PipelineFactory for RodioFactory {
@@ -614,7 +613,8 @@ mod stream_info_tests {
 
     #[test]
     fn stream_info_maps_fields_and_fallback() {
-        let factory = RodioFactory::with_resolver(Box::new(|_| None), None, None, StreamRequest::Best);
+        let factory =
+            RodioFactory::with_resolver(Box::new(|_| None), None, None, StreamRequest::Best);
         // Local file entry: no registered key => never a fallback.
         factory.record_resolved(EntryId(1), media(SourceKind::Local, "FLAC", Some(true)));
         let info = factory.stream_info(1).unwrap();
