@@ -78,6 +78,7 @@ export function useScrubber() {
   const pulse = useRef<Pulse>({ cover: 0, depth: 0, phase: 0, locked: false, last: performance.now() });
   const status = usePlayer((s) => s.status);
   const deck = usePlayer((s) => s.deck);
+  const seekSeq = usePlayer((s) => s.seekSeq);
   const mixing = usePlayer((s) => s.mixing);
   const seek = usePlayer((s) => s.seek);
   // The engine owns the clock and the duration; there is no media element on
@@ -109,7 +110,7 @@ export function useScrubber() {
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [status, deck, dragging, mixing, duration]);
+  }, [status, deck, seekSeq, dragging, mixing, duration]);
 
   const fractionAt = (event: React.PointerEvent<HTMLElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();

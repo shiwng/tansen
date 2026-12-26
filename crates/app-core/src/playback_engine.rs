@@ -467,16 +467,21 @@ impl Core {
                 // callers that never list them in `tracks`) are appended
                 // after the locals so the queue body contains them too.
                 let mut entries = tracks;
-                let remote_only: Vec<EntryId> = remote
-                    .iter()
-                    .filter(|(id, _)| !entries.contains(id))
-                    .map(|(id, _)| *id)
-                    .collect();
-                if entries.len() + remote_only.len() > MAX_ENQUEUE_TRACKS {
+                if !remote.is_empty() {
+                    let listed: std::collections::HashSet<EntryId> =
+                        entries.iter().copied().collect();
+                    entries.extend(
+                        remote
+                            .iter()
+                            .map(|(id, _)| *id)
+                            .filter(|id| !listed.contains(id)),
+                    );
+                }
+                if entries.len() > MAX_ENQUEUE_TRACKS {
                     // Refuse without touching anything: no mutation, no rev,
                     // no queue_rev.
                     tracing::warn!(
-                        len = entries.len() + remote_only.len(),
+                        len = entries.len(),
                         cap = MAX_ENQUEUE_TRACKS,
                         "oversized enqueue refused"
                     );
@@ -497,7 +502,6 @@ impl Core {
                         self.remote_keys.insert(id, key);
                     }
                 }
-                entries.extend(remote_only);
                 let at = self.cursor_pos_in_queue();
                 match placement {
                     Placement::Next => match at {
@@ -1643,6 +1647,45 @@ mod tests {
         );
         assert_eq!(after.rev, before.rev + 1, "over-cap published nothing");
         assert_invariants(&engine.journal());
+    }
+
+    #[tokio::test]
+    async fn large_mixed_enqueue_preserves_explicit_order_and_legacy_tail() {
+        let factory = FakePipelines::new(&[]);
+        let ids: Vec<EntryId> = (0..MAX_ENQUEUE_TRACKS as u64 - 1)
+            .rev()
+            .map(EntryId)
+            .collect();
+        let last = EntryId(MAX_ENQUEUE_TRACKS as u64 + 1);
+        let remote: Vec<_> = ids
+            .iter()
+            .copied()
+            .chain([last])
+            .map(|id| (id, ("addon".to_string(), id.0.to_string())))
+            .collect();
+        let mut core = Core {
+            state: PlaybackState {
+                rev: 0,
+                status: Status::Idle,
+                entry: None,
+                queue_rev: 0,
+                anchor: Anchor::paused(0),
+                volume: 1.0,
+            },
+            queue: Vec::new(),
+            remote_keys: Default::default(),
+            cursor: None,
+            repeat: crate::playback_types::RepeatMode::Off,
+        };
+        let command = Command::Enqueue {
+            tracks: ids.clone(),
+            remote,
+            placement: Placement::Append,
+        };
+        core.apply(&factory, command);
+        assert_eq!(&core.queue[..ids.len()], &ids);
+        assert_eq!(core.queue.last(), Some(&last));
+        assert_eq!(core.remote_keys.len(), MAX_ENQUEUE_TRACKS);
     }
 
     #[tokio::test]

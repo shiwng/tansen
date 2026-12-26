@@ -3,6 +3,12 @@
 All notable changes to Tansen are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] - Unreleased
+
+- Load more search results without duplicating requests or showing an old search's results. Additional pages now include matching cards.
+- Keep the playback time in sync when seeking from another control while paused.
+- Load large mixed queues without repeatedly scanning the whole playlist. Explicit track order is unchanged.
+
 ## [0.4.0] - 2026-12-07
 
 Liquid Glass across the app, and the fixes below.

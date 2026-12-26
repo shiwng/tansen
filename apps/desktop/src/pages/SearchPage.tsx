@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { invoke } from '@tauri-apps/api/core';
@@ -14,7 +14,6 @@ import {
   discoveryToTrack,
   type DiscoveryFilter,
   type DiscoverySearchPage,
-  type DiscoveryTrack,
 } from '@/lib/discovery';
 import { q, rowsToTracks, sourceFor } from '@/lib/rows';
 import {
@@ -190,46 +189,30 @@ interface SearchTrackResponse {
  * in rank order with unobtrusive per-source status.
  */
 function SourcesResults({ query, filter }: { query: string; filter: DiscoveryFilter }) {
-  const [more, setMore] = useState<DiscoveryTrack[]>([]);
-  const [continuation, setContinuation] = useState<string | null>(null);
-  const search = useQuery({
+  const search = useInfiniteQuery({
     queryKey: ['catalogue-search', query, filter],
-    queryFn: async (): Promise<SearchTrackResponse> => {
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam }): Promise<SearchTrackResponse> => {
       const [page, local] = await invoke<[DiscoverySearchPage, SearchTrackRow[]]>(
         'discovery_search',
-        { query, filter, continuation: null, limit: 30 },
+        { query, filter, continuation: pageParam, limit: 30 },
       );
       return { page, local };
     },
+    getNextPageParam: (last) => last.page.continuation ?? undefined,
     enabled: query.trim().length > 0,
     staleTime: 10 * 60_000,
     retry: false,
   });
-
-  useEffect(() => {
-    setMore([]);
-    setContinuation(search.data?.page.continuation ?? null);
-  }, [query, filter, search.data]);
-
-  const tracks = [...(search.data?.page.tracks ?? []), ...more].map(discoveryToTrack);
-  const local = (search.data?.local ?? []).map((row) => rowToTrack(row));
-  const cards = search.data?.page.cards ?? [];
+  const pages = search.data?.pages ?? [];
+  const tracks = pages.flatMap(({ page }) => page.tracks).map(discoveryToTrack);
+  const cards = pages.flatMap(({ page }) => page.cards);
+  const local = (pages[0]?.local ?? []).map(rowToTrack);
   const source = sourceFor('search', query, 'remote');
-  const loadMore = async () => {
-    if (!continuation) return;
-    const [page] = await invoke<[DiscoverySearchPage, SearchTrackRow[]]>('discovery_search', {
-      query,
-      filter,
-      continuation,
-      limit: 30,
-    });
-    setMore((rows) => [...rows, ...page.tracks]);
-    setContinuation(page.continuation);
-  };
   return (
     <div className="mx-(--body-gutter) pb-10">
       {search.isPending && <p className="type-body text-secondary">Searching sources…</p>}
-      {search.isError && (
+      {search.isError && !search.isFetchNextPageError && (
         <p className="type-body text-secondary">
           Search unavailable: {String(search.error)}. Enable catalogue sources in Settings → Sources and try again.
         </p>
@@ -246,7 +229,16 @@ function SourcesResults({ query, filter }: { query: string; filter: DiscoveryFil
       </div>}
       {local.length > 0 && <section className="mb-6"><h3 className="mb-2 type-callout-emphasized text-secondary">Local Library</h3><TrackList tracks={local} variant="playlist" source={sourceFor('search', query)} /></section>}
       {tracks.length > 0 && <section className="mb-6"><h3 className="mb-2 type-callout-emphasized text-secondary">YouTube Music</h3><TrackList tracks={tracks} variant="playlist" source={source} /></section>}
-      {continuation && <button className="rounded-pill bg-quinary px-4 py-2 type-callout text-primary" onClick={() => void loadMore()}>Load more</button>}
+      {search.isFetchNextPageError && <p role="status" className="type-body text-secondary">Could not load more results. Try again.</p>}
+      {search.hasNextPage && (
+        <button
+          className="rounded-pill bg-quinary px-4 py-2 type-callout text-primary disabled:opacity-50"
+          onClick={() => void search.fetchNextPage({ cancelRefetch: false })}
+          disabled={search.isFetchingNextPage}
+        >
+          {search.isFetchingNextPage ? 'Loading…' : 'Load more'}
+        </button>
+      )}
     </div>
   );
 }

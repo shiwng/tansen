@@ -21,8 +21,8 @@ vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn(async () => () => {}) })
 const mocked = vi.mocked(invoke);
 
 function Harness() {
-  const { bar, handlers } = useScrubber();
-  return <div data-testid="bar" ref={bar} {...handlers} />;
+  const { bar, elapsed, remaining, handlers } = useScrubber();
+  return <div data-testid="bar" ref={bar} {...handlers}><span ref={elapsed} /><span ref={remaining} /></div>;
 }
 
 let root: Root | null = null;
@@ -80,4 +80,11 @@ describe('scrubber seek', () => {
 
     expect(mocked).not.toHaveBeenCalled();
   });
+});
+
+it('updates the paused bar when a second control seeks', () => {
+  act(() => { usePlayer.setState({ status: 'paused' }); usePlayer.getState().seek(5); });
+  act(() => usePlayer.getState().seek(30));
+  expect(host!.querySelector('span')?.textContent).toBe('0:30');
+  expect(host!.querySelector<HTMLElement>('[data-testid="bar"]')?.style.getPropertyValue('--progress')).toBe('0.15');
 });
